@@ -8,13 +8,13 @@ describing every packaged file (size + sha256) and the archive itself.
     python release/build_release.py --no-zip       # staging tree only
 
 Package layout = repository layout minus development artefacts, because
-`1kt.py` resolves every runtime tool and profile JSON relative to
-`Path(__file__).resolve().parent`:
+`1kt.py` resolves every runtime tool and profile JSON relative to its own
+location (`configs/` for profiles):
 
     1KeyTranscoder-v<version>-win64-selfcontained/
-        1kt.py  watchfolder.py  start.bat
+        1kt.py  start.bat  scripts/{watchfolder,archive_repair,dji_join}.py
         core/  encoders/  preservation/  production/  tests/
-        <encoder + scaling profile>.json
+        configs/<encoder + scaling profile>.json
         tools/ffmpeg.exe  tools/ffprobe.exe
         tools/NVEncC_9.31_x64/  tools/QSVEncC_8.26_x64/  tools/GPAC/
         README.md  LICENSE  NOTICE  VERSION  release-manifest.json
@@ -58,10 +58,10 @@ from core.version import project_version  # noqa: E402
 
 TOP_FILES = (
     "1kt.py",
-    "watchfolder.py",
     "start.bat",
-    "archive_repair.py",
-    "dji_join.py",
+    "scripts/watchfolder.py",
+    "scripts/archive_repair.py",
+    "scripts/dji_join.py",
     "README.md",
     "README.zh-CN.md",
     "LICENSE",
@@ -69,8 +69,9 @@ TOP_FILES = (
     "licenses/GPL-3.0.txt",
     "VERSION",
 )
-TOP_DIRS = ("core", "encoders", "preservation", "production", "tests")
-TOP_GLOBS = ("*.json",)
+TOP_DIRS = ("core", "encoders", "preservation", "production", "tests",
+            "configs", "scripts")
+TOP_GLOBS: tuple[str, ...] = ()
 TOOL_FILES = ("tools/ffmpeg.exe", "tools/ffprobe.exe")
 TOOL_DIRS = (
     "tools/NVEncC_9.31_x64",
@@ -342,7 +343,14 @@ def build(args: argparse.Namespace) -> int:
         # default execution path.  Explicit --gpu-align/KTS_GPU_ALIGN can
         # still be used on a CUDA-capable machine, but this package must
         # never require or auto-enable CUDA.
-        entry = stage / "1kt.py"
+        #
+        # v0.9.24: `1kt.py` is a thin launcher; the GPU default lives in
+        # `production/run.py` (moved there by the module split).
+        entry = stage / "production" / "run.py"
+        if not entry.is_file():
+            raise RuntimeError(
+                "no-CUDA entry point patch: production/run.py missing from "
+                "staging")
         text = entry.read_text(encoding="utf-8")
         patched = text.replace(
             '_gpu_mode = _cli_gpu or _env_gpu or "fp32"',

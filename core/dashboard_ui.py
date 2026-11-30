@@ -26,6 +26,12 @@ SHOW = "\033[?25h"
 #: dashboard stays readable and does not scroll the current work off screen.
 MAX_VISIBLE_ROWS = 20
 
+#: A file whose row has one of these statuses is finished.  Everything
+#: else is still queued/running and must stay in the visible window.
+TERMINAL_STATUSES = frozenset({
+    "done", "failed", "skipped", "dry-run", "cancelled", "interrupted",
+})
+
 
 def _bar(ratio: float, width: int = 18) -> str:
     ratio = max(0.0, min(1.0, ratio))
@@ -54,25 +60,63 @@ def render(data: dict) -> None:
     )
     lines.append("-" * 96)
     lines.append(
-        f" {'FILE':<34} {'BACKEND':<8} {'STATUS':<14} "
-        f"{'DETAIL':<24} {'TIME':>7}"
+        f" {'FILE':<26} {'BACKEND':<7} {'STATUS':<13} "
+        f"{'PROGRESS':<21} {'SPEED':>9} {'TIME':>7}"
     )
     lines.append("-" * 96)
-    for row in rows[:MAX_VISIBLE_ROWS]:
-        name = row.get("name", "")[:33]
-        backend = row.get("backend", "-")[:7]
-        status = row.get("status", "-")[:13]
-        detail = row.get("detail", "")[:23]
-        if row.get("frames"):
-            detail = f"{row['frames']}f {row.get('fps', 0):.0f}fps"
+    # Auto-scroll: keep the currently running file(s) in view instead of
+    # always showing the first MAX_VISIBLE_ROWS rows.  A queue can hold
+    # thousands of files; with a fixed head window the later files never
+    # appeared once the first page finished (the reported defect).
+    active_idx = [
+        i for i, row in enumerate(rows)
+        if row.get("status") not in TERMINAL_STATUSES
+    ]
+    total = len(rows)
+    if active_idx:
+        start = max(0, active_idx[0] - 2)
+        if active_idx[-1] - start + 1 > MAX_VISIBLE_ROWS:
+            start = active_idx[0]
+        start = min(start, max(0, total - MAX_VISIBLE_ROWS))
+    else:
+        start = max(0, total - MAX_VISIBLE_ROWS)
+    end = min(total, start + MAX_VISIBLE_ROWS)
+    above = start
+    below = total - end
+    if total > 0:
+        lines.append(
+            f" 文件窗口 {start + 1}-{end} / {total}"
+            + ("（自动跟随当前进行中文件）" if active_idx else "（全部完成）")
+        )
+    if above:
+        lines.append(f" ... 上方 {above} 个已完成/排队文件已省略")
+    for row in rows[start:end]:
+        name = row.get("name", "")[:25]
+        backend = row.get("backend", "-")[:6]
+        status = row.get("status", "-")[:12]
+        frames = int(row.get("frames") or 0)
+        total_frames = int(row.get("total_frames") or 0)
         elapsed = row.get("elapsed")
+        if frames > 0:
+            progress = (
+                f"{frames:,} / {total_frames:,} frames"
+                if total_frames > 0 else f"{frames:,} frames"
+            )[:22]
+            fps = float(row.get("fps") or 0.0)
+            if fps <= 0 and isinstance(elapsed, (int, float)) and elapsed > 0:
+                fps = frames / elapsed
+            speed = f"{fps:.1f} fps" if fps > 0 else "-"
+        else:
+            progress = row.get("detail", "")[:22]
+            speed = "-"
         time_s = f"{elapsed:.0f}s" if elapsed is not None else ""
         lines.append(
-            f" {name:<34} {backend:<8} {status:<14} {detail:<24} {time_s:>7}"
+            f" {name:<26} {backend:<7} {status:<13} {progress:<22} "
+            f"{speed:>9} {time_s:>7}"
         )
-    if len(rows) > MAX_VISIBLE_ROWS:
+    if below:
         lines.append(
-            f" ... 队列其余 {len(rows) - MAX_VISIBLE_ROWS} 个文件已省略"
+            f" ... 下方还有 {below} 个文件未完成"
         )
     lines.append("-" * 96)
     counts: dict[str, int] = {}

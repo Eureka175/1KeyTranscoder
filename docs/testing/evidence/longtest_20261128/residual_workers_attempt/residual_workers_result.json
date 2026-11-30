@@ -1,0 +1,28 @@
+{
+  "experiment": "KTS_RESIDUAL_WORKERS 4 -> 8: CPU read/resample/refine overlap while the GPU dispatcher remains serial",
+  "result": "ACCEPTED (parity on C1305/C1306)",
+  "C1305_workers8": {
+    "wall_s": 94.214,
+    "residual_measure_s": 12.597,
+    "long_take_s": 41.471,
+    "sha": "281adbd0afb78b7fd10535f4d449203b3fdbf50371c1336fd146b1283d03de87"
+  },
+  "C1305_workers4_reference": {
+    "wall_s": 98.225,
+    "residual_measure_s": 23.712,
+    "long_take_s": 43.606
+  },
+  "C1306_workers8": {
+    "wall_s": 83.456,
+    "residual_measure_s": 11.596,
+    "long_take_s": 32.908,
+    "sha": "1dd49c45ee4706371f3a03fceaca41e16c008c1b5aa1d0a7dfe555a8b3b82dee"
+  },
+  "C1306_workers4_control": {
+    "wall_s": 82.831,
+    "residual_measure_s": 21.435,
+    "long_take_s": 35.966,
+    "sha": "1dd49c45ee4706371f3a03fceaca41e16c008c1b5aa1d0a7dfe555a8b3b82dee"
+  },
+  "conclusion": "Residual stage roughly halved; C1305 wall improved, C1306 wall neutral. Keep 8 as default on this 16-core host; GPU calls stay serialized."
+}

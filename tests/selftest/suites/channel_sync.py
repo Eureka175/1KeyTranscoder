@@ -676,45 +676,52 @@ def l1_channel_sync_groups() -> None:
            group_anchor_of([0, 1, 2, 3], cand) == cand[0])
 
 # ==========================================================================
-# 透明模式契约: check 路由 + 容器层依赖倒置
+# remux 容器契约: check 路由 + 容器层依赖倒置
 # ==========================================================================
-def l1_transparent_contract() -> None:
-    """`1kt.transparent_verify` 的路由, 与 `run_channel_sync` 的注入契约。
+def l1_remux_contract() -> None:
+    """remux check 路由 / 容器层依赖倒置 / 唯一 fast-restore 路径。
 
-    这两条都是**纯逻辑**, 不需要编码也不需要真实素材:
-      * 路由只依赖 stream 描述 (`rtmd` -> Sony, `djmd` -> DJI, 其余跳过);
-      * 注入契约只依赖参数组合。
+    这三条都是**纯逻辑**, 不需要编码也不需要真实素材:
+      * 路由只依赖已分类的 kind (`sony` -> run_checks, `dji` -> run_dji_check,
+        `generic` -> 通用硬校验, `--no-metadata` -> 容器/帧校验);
+      * 依赖倒置只依赖 import 关系;
+      * fast-restore 路径只依赖恢复模块的存在与调用点。
 
     为什么值得单独立 suite: 这一层曾经有两个静默缺陷 —— `--check` 在透明
     模式被完全忽略, 以及 DJI 判定 import 了一个不存在的名字被宽 except 吞掉
     (于是 DJI 分支永远进不去, 日志却理直气壮地说"不是 Sony/DJI")。两条都
     是"跑起来不报错、结果不对"的类型, 只能靠断言路由本身来守。
+
+    v0.9.24: 透明模式删除后, 路由现在住在 `core/remux.py::_validate_prepared`
+    (remux 是唯一无损容器入口); 容器恢复只剩 `preservation/fast_restore.py`
+    一条路径 (in-place 优先、copy 兜底, 旧多趟 GPAC 流程弃用)。
     """
-    import importlib.util
     import inspect
-    import sys
 
-    section("L1 透明模式契约 (check 路由 / 容器层依赖倒置)")
+    section("L1 remux 容器契约 (check 路由 / 容器层依赖倒置)")
     root = Path(__file__).resolve().parents[3]
-    spec = importlib.util.spec_from_file_location("_1kt_contract", root / "1kt.py")
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
 
-    # --- 1. 注入契约: signature -------------------------------------------
-    sig = inspect.signature(mod.run_channel_sync) if hasattr(
-        mod, "run_channel_sync") else None
-    if sig is None:
-        from core.channel_sync import run_channel_sync
-        sig = inspect.signature(run_channel_sync)
+    # --- 1. 注入契约: signature (core 层兼容, 不再是生产入口) ------------
+    from core.channel_sync import run_channel_sync
+
+    sig = inspect.signature(run_channel_sync)
     record("p12c.run_channel_sync 暴露 restore_metadata 钩子",
            "restore_metadata" in sig.parameters,
            str(list(sig.parameters)))
     record("p12c.钩子默认 None (不改变既有调用点)",
            sig.parameters["restore_metadata"].default is None)
+    # v0.9.24: 生产 remux 路径只用 run_channel_sync(transparent=False) 取
+    # 修正后的音频, 容器由 core/remux.py 自己重建。钩子/透明参数保留在
+    # core 层 (archive_repair 等研究脚本仍用), 但生产路径不得再走透明分支。
+    remux_src = (root / "core" / "remux.py").read_text(
+        encoding="utf-8", errors="replace")
+    record("p12c.生产 remux 只用 audio-fix 结果 (transparent=False), 不再走透明容器分支",
+           "run_channel_sync(" in remux_src
+           and "transparent=False" in remux_src,
+           f"transparent=False present="
+           f"{'transparent=False' in remux_src}")
 
     # --- 2. 图省事漏注入 -> 必须在动手前失败 ------------------------------
-    from core.channel_sync import run_channel_sync
-
     raised = None
     try:
         run_channel_sync(
@@ -727,7 +734,7 @@ def l1_transparent_contract() -> None:
         raised = exc
     except Exception as exc:                            # noqa: BLE001
         raised = exc
-    record("p12c.透明模式缺钩子 -> ValueError (而不是静默剥元数据)",
+    record("p12c.透明分支缺钩子 -> ValueError (而不是静默剥元数据)",
            isinstance(raised, ValueError),
            f"{type(raised).__name__}: {str(raised)[:110]}")
     record("p12c.该失败发生在任何工作之前 (先于读文件/探测)",
@@ -769,30 +776,74 @@ def l1_transparent_contract() -> None:
 
     from preservation.transparent_restore import (
         restore_after_transparent_remux,
+        restore_sony_container,
     )
     rsig = inspect.signature(restore_after_transparent_remux)
-    record("p12c.容器层恢复函数签名与钩子一致",
-           list(rsig.parameters) == ["source", "adds", "dst", "work_dir",
-                                     "gpac", "log"],
-           str(list(rsig.parameters)))
-    # 2026-10-31: 大文件快速字节级还原 (preservation/fast_restore.py) 接在
-    # 透明恢复钩子里: 大于阈值自动启用、失败回退标准 GPAC 流程。钩子签名
-    # 必须保持不变 (上面一条), 模式开关是模块级测试入口。
+    params = list(rsig.parameters.values())
+    record("p12c.容器层恢复函数保留 hook 的 6 个位置参数",
+           [p.name for p in params[:6]]
+           == ["source", "adds", "dst", "work_dir", "gpac", "log"],
+           str([p.name for p in params]))
+    record("p12c.hook 的扩展参数都是 keyword-only 且有默认值 (老调用点不破)",
+           all(p.kind is inspect.Parameter.KEYWORD_ONLY
+               and p.default is not inspect.Parameter.empty
+               for p in params[6:]),
+           str([(p.name, p.kind.name) for p in params[6:]]))
+    record("p12c.restore_sony_container 是推荐名且与旧名同一实现",
+           restore_sony_container is restore_after_transparent_remux)
+
+    # 2026-11-25 (v0.9.24): 容器恢复**只走 fast_restore** (in-place 优先,
+    # copy 兜底); 旧的多趟 GPAC 流程 (new -> reconstruct -> flatten -> brand
+    # -> uuid) 已删除, 不允许静默回退。下面同时断言"入口就绪"与"多趟路径
+    # 已不在实现里", 只断言前者会让回退复活时测试仍然全绿。
     from preservation.fast_restore import (
         FAST_RESTORE_MIN_BYTES,
         fast_restore_from_stage,
+        fast_restore_inplace,
         verify_fast_restore_structure,
     )
     from preservation import transparent_restore as _tr
-    record("p12c.透明恢复的大文件 fast-restore 入口就绪",
-           callable(fast_restore_from_stage)
-           and callable(verify_fast_restore_structure)
-           and FAST_RESTORE_MIN_BYTES >= 1 << 30
-           and callable(getattr(_tr, "set_fast_restore_mode", None)),
-           f"threshold={FAST_RESTORE_MIN_BYTES} B, "
-           f"mode_hook={callable(getattr(_tr, 'set_fast_restore_mode', None))}")
+    from preservation import pipeline as _pl
 
-    # --- 5. check 路由三分支 ---------------------------------------------
+    tr_src = Path(_tr.__file__).read_text(encoding="utf-8", errors="replace")
+    pl_src = Path(_pl.__file__).read_text(encoding="utf-8", errors="replace")
+    record("p12c.fast-restore 入口就绪 (in-place + copy + 结构校验)",
+           callable(fast_restore_from_stage)
+           and callable(fast_restore_inplace)
+           and callable(verify_fast_restore_structure)
+           and FAST_RESTORE_MIN_BYTES >= 1 << 30,
+           f"threshold={FAST_RESTORE_MIN_BYTES} B")
+    record("p12c.fast restore 是唯一容器恢复路径 (in-place 优先, copy 兜底, "
+           "无多趟 GPAC 回退)",
+           "fast_restore_inplace(" in tr_src
+           and "fast_restore_from_stage(" in tr_src
+           # 旧多趟实现 (mux_new -> reconstruct -> flatten -> set_brand ->
+           # insert_uuid_boxes) 的 GPAC 调用与编排函数必须真的不在了。
+           and "sony.reconstruct(" not in tr_src
+           and "gpac.flatten(" not in tr_src
+           and "gpac.set_brand(" not in tr_src
+           and "standard GPAC restore" not in tr_src
+           and "restore_standard" not in tr_src
+           and "_standard_restore" not in tr_src,
+           f"inplace={tr_src.count('fast_restore_inplace(')} "
+           f"copy={tr_src.count('fast_restore_from_stage(')} "
+           f"multipass={any(t in tr_src for t in ('sony.reconstruct(', 'gpac.flatten(', 'gpac.set_brand('))}")
+    record("p12c.set_fast_restore_mode 保留为空兼容垫片 (多趟模式已删)",
+           callable(getattr(_tr, "set_fast_restore_mode", None))
+           and _tr.set_fast_restore_mode(True) is None
+           and _tr.set_fast_restore_mode(None) is None)
+    record("p12c.编码路径也切到 fast restore (pipeline 调 restore_sony_container)",
+           "restore_sony_container(" in pl_src
+           and "fast_restore" in pl_src,
+           f"pipeline calls={pl_src.count('restore_sony_container(')}")
+
+    # --- 5. check 路由: remux 的 _validate_prepared ------------------------
+    # 旧的 `1kt.transparent_verify` 已随透明模式删除; 同一份路由现在住在
+    # `core/remux.py::_validate_prepared`, 由 remux 硬校验调用。断言搬到新
+    # 入口, 语义不变: 分类决定扫描器, `--check` 级别必须真的传下去,
+    # stream-copy 的视频必须带 video_reencoded=False。
+    from core import remux as _remux
+    from core.remux import RemuxResult, _validate_prepared
     from preservation import checker as _checker
     from preservation import dji as _dji
 
@@ -808,67 +859,163 @@ def l1_transparent_contract() -> None:
         return {"summary": {"PRESERVED": 2}, "structural_success": True,
                 "quality": {"status": "SKIPPED_NOT_APPLICABLE"}}
 
+    def fake_generic(*_a, **kw):
+        calls["generic"] = kw
+        return {"status": "PASS", "mode": "generic",
+                "summary": {"audio_replaced": kw.get("audio_replaced")},
+                "structural_success": True}
+
+    def fake_container(*_a, **kw):
+        calls["container"] = kw
+        return {"status": "PASS", "mode": "container-only",
+                "summary": {}, "structural_success": True}
+
     orig_sony, orig_dji = _checker.run_checks, _dji.run_dji_check
+    orig_generic = _remux._generic_check
+    orig_container = _remux._container_frame_check
+
+    def _prepared(kind: str = "sony", **report) -> RemuxResult:
+        return RemuxResult(
+            source=Path("s.mp4"), output=Path("d.mp4"),
+            status="prepared",
+            report=dict({"kind": kind, "check_level": "basic",
+                         "no_metadata": False, "audio_replaced": False},
+                        **report),
+        )
+
+    def _validate(prepared: RemuxResult, *, kind: str,
+                  check_level: str = "full", no_metadata: bool = False):
+        return _validate_prepared(
+            prepared=prepared, kind=kind, check_level=check_level,
+            no_metadata=no_metadata, ffprobe=Path("ffprobe.exe"),
+            gpac=None, ffmpeg=Path("ffmpeg.exe"), gyroflow=None,
+            log=lambda _m: None,
+        )
+
     _checker.run_checks = fake_run_checks
     _dji.run_dji_check = fake_run_dji
+    _remux._generic_check = fake_generic
+    _remux._container_frame_check = fake_container
     try:
-        work = Path(tempfile.mkdtemp(prefix="p12c_route_"))
-        common = dict(src=Path("s.mp4"), dst=Path("d.mp4"),
-                      ffmpeg=Path("ffmpeg.exe"), ffprobe=Path("ffprobe.exe"),
-                      gpac=None, gyroflow=None, work_dir=work,
-                      log=lambda _m: None)
-
-        sony_streams = [
-            {"codec_type": "video", "codec_name": "hevc",
-             "codec_tag_string": "hvc1"},
-            {"codec_type": "audio", "codec_name": "pcm_s24le"},
-            {"codec_type": "data", "codec_tag_string": "rtmd"},
-        ]
-        r = mod.transparent_verify(streams=sony_streams, level="full",
-                                   **common)
-        record("p12c.Sony (rtmd) -> run_checks", "sony" in calls)
+        prepared = _prepared("sony", known_facts={"rtmd_sha256": "x"})
+        r = _validate(prepared, kind="sony", check_level="full")
+        record("p12c.Sony kind -> run_checks", "sony" in calls)
         record("p12c.Sony 路由传 video_reencoded=False",
                calls.get("sony", {}).get("video_reencoded") is False)
-        record("p12c.Sony 路由保留请求的 level",
-               calls.get("sony", {}).get("level") == "full")
+        record("p12c.Sony 路由保留请求的 level (--check 不被忽略)",
+               calls.get("sony", {}).get("level") == "full",
+               f"level={calls.get('sony', {}).get('level')!r}")
+        record("p12c.Sony 路由传入 prepared 的 known_facts",
+               calls.get("sony", {}).get("known_facts") ==
+               {"rtmd_sha256": "x"},
+               f"known_facts={calls.get('sony', {}).get('known_facts')!r}")
         record("p12c.Sony 路由返回真实 summary",
                r.get("summary", {}).get("PRESERVED") == 1)
 
         calls.clear()
-        dji_streams = [
-            {"codec_type": "video", "codec_name": "hevc",
-             "codec_tag_string": "hvc1"},
-            {"codec_type": "audio", "codec_name": "pcm_s16le"},
-            {"codec_type": "data", "codec_tag_string": "djmd"},
-        ]
-        mod.transparent_verify(streams=dji_streams, level="basic", **common)
-        record("p12c.DJI (djmd) -> run_dji_check", "dji" in calls,
+        prepared = _prepared("dji", video_entry="hvc1")
+        _validate(prepared, kind="dji", check_level="basic")
+        record("p12c.DJI kind -> run_dji_check", "dji" in calls,
                f"calls={sorted(calls)}")
         record("p12c.DJI 路由传 video_reencoded=False",
                calls.get("dji", {}).get("video_reencoded") is False)
+        record("p12c.DJI 路由保留请求的 level (--check 不被忽略)",
+               calls.get("dji", {}).get("level") == "basic")
 
         calls.clear()
-        plain = [{"codec_type": "video", "codec_name": "hevc",
-                  "codec_tag_string": "hvc1"},
-                 {"codec_type": "audio", "codec_name": "aac"}]
-        r = mod.transparent_verify(streams=plain, level="full", **common)
-        record("p12c.非 Sony/DJI -> SKIPPED_NO_CHECKER",
-               r.get("status") == "SKIPPED_NO_CHECKER", str(r)[:90])
-        record("p12c.跳过时不会误调任何扫描器",
-               not calls, f"calls={sorted(calls)}")
+        prepared = _prepared("generic", audio_replaced=True)
+        _validate(prepared, kind="generic")
+        record("p12c.generic kind -> 通用硬校验 (不走 Sony/DJI 扫描器)",
+               "generic" in calls and "sony" not in calls
+               and "dji" not in calls,
+               f"calls={sorted(calls)}")
+        record("p12c.generic 校验按 audio_replaced 决定是否比音频 payload",
+               calls.get("generic", {}).get("audio_replaced") is True)
 
-        # 验证器自身抛异常不能影响已产出的文件
+        calls.clear()
+        prepared = _prepared("sony", no_metadata=True)
+        _validate(prepared, kind="sony", no_metadata=True)
+        record("p12c.--no-metadata -> 容器/帧校验 (不适用的元数据扫描被跳过)",
+               "container" in calls and "sony" not in calls,
+               f"calls={sorted(calls)}")
+        record("p12c.--no-metadata 校验要求数据轨已剥掉",
+               calls.get("container", {}).get("require_no_metadata") is True)
+
+        # 硬校验失败必须是**异常**: remux 依赖它在删产物后重试/判 failed。
+        calls.clear()
+
+        def bad_checks(**kw):
+            return {"summary": {"PRESERVED": 0, "MODIFIED": 2},
+                    "structural_success": True,
+                    "quality": {"status": "SKIPPED_NOT_APPLICABLE"}}
+
+        _checker.run_checks = bad_checks
+        raised = None
+        try:
+            _validate(_prepared("sony"), kind="sony")
+        except RuntimeError as exc:
+            raised = exc
+        record("p12c.校验发现 MODIFIED -> RuntimeError (remux 硬校验失败语义)",
+               isinstance(raised, RuntimeError),
+               f"{type(raised).__name__}: {str(raised)[:120]}")
+
         def boom(**kw):
             raise RuntimeError("synthetic checker failure")
 
         _checker.run_checks = boom
-        r = mod.transparent_verify(streams=sony_streams, level="full",
-                                   **common)
-        record("p12c.验证器异常 -> 返回 ERROR 而不是抛出",
-               r.get("status") == "ERROR", str(r.get("status")))
+        raised = None
+        try:
+            _validate(_prepared("sony"), kind="sony")
+        except RuntimeError as exc:
+            raised = exc
+        record("p12c.验证器异常 -> 向上抛出 (remux 捕获后删产物/重试/判失败)",
+               isinstance(raised, RuntimeError),
+               "不把异常伪造成 PASS")
     finally:
         _checker.run_checks = orig_sony
         _dji.run_dji_check = orig_dji
+        _remux._generic_check = orig_generic
+        _remux._container_frame_check = orig_container
+
+    # --- 5b. 源分类路由: Sony / DJI / generic (remux 分支的唯一入口) ------
+    # 旧透明模式曾因 DJI 判定 import 了不存在的名字而永远进不去且不报错;
+    # 现在分类只依赖 probe 出来的 stream 描述, 这里把三条分支都钉住。
+    from core import probe as _probe
+    from core.remux import _classify_source
+
+    sony_streams = [
+        {"codec_type": "video", "codec_name": "hevc",
+         "codec_tag_string": "hvc1"},
+        {"codec_type": "audio", "codec_name": "pcm_s24le"},
+        {"codec_type": "data", "codec_tag_string": "rtmd"},
+    ]
+    dji_streams = [
+        {"codec_type": "video", "codec_name": "hevc",
+         "codec_tag_string": "hvc1"},
+        {"codec_type": "audio", "codec_name": "pcm_s16le"},
+        {"codec_type": "data", "codec_tag_string": "djmd"},
+    ]
+    plain_streams = [
+        {"codec_type": "video", "codec_name": "hevc",
+         "codec_tag_string": "hvc1"},
+        {"codec_type": "audio", "codec_name": "aac"},
+    ]
+    orig_probe = _probe.probe_source
+    try:
+        kinds = {}
+        for label, streams in (("sony", sony_streams), ("dji", dji_streams),
+                               ("plain", plain_streams)):
+            _probe.probe_source = lambda _fp, _src, _st=streams: ({}, _st)
+            kinds[label], _ = _classify_source(
+                Path("ffprobe.exe"), Path("x.mp4"))
+    finally:
+        _probe.probe_source = orig_probe
+    record("p12c.分类路由: rtmd -> sony, djmd -> dji, 其它 -> unknown",
+           kinds == {"sony": "sony", "dji": "dji", "plain": "unknown"},
+           f"kinds={kinds}")
+    record("p12c.分类失败不猜 (probe 异常 -> unknown, 不误判成 Sony/DJI)",
+           _classify_source(Path("does-not-exist.exe"),
+                            Path("no-such.mp4"))[0] == "unknown")
 
     # --- 6. video_reencoded 护栏 (PSNR 只在视频被重编码时才有定义) ---------
     for fname, matcher in (
@@ -976,18 +1123,21 @@ def l1_transparent_contract() -> None:
     record("p12c.|shift|<=1 的候选在 tier 1 就被放弃 (门本来就不修它)",
            set(drop) == {0} and keep == {1}, f"{keep} {drop}")
 
-    # --- 9. 透明入口的 CLI 覆盖: 时变开关不得静默丢失 (2026-10-29) -------
+    # --- 9. CLI 覆盖: 时变开关不得静默丢失 (2026-10-29) -------------------
     #
-    # 事故形态: `--channel-sync-tv*` 三个开关只在 main() 里被读取; 透明批量
-    # 入口在调用 main() 的分流**之前**就 return 了, 于是
+    # 事故形态: `--channel-sync-tv*` 三个开关曾被只写在入口的 main() 里, 旧
+    # 透明批量入口在分流**之前**就 return, 三个开关于是被静默丢弃:
     #   --channel-sync-transparent --channel-sync-tv \
     #   --channel-sync-tv-policy hold --channel-sync-tv-coordinate latest-start
     # 实际按固定延迟跑, 连"缺 policy/coordinate 就拒绝"的契约都不会触发。
-    # 一个不生效的开关比一个会拒绝的开关更糟, 只能靠断言入口来守。
+    # v0.9.24: 覆盖逻辑收敛到 `production/cli.py::_apply_time_varying_cli`,
+    # 编码入口与 `--remux --channel-sync` 共用的 `_build_channel_sync_opts`
+    # 统一调用它 —— 两个入口不再各自实现一份。
     import argparse
     import ast
 
     from core.channel_sync import effective_opts as _eff_tv
+    from production.cli import _apply_time_varying_cli
 
     def tv_eff(**kw):
         ns = argparse.Namespace(
@@ -995,11 +1145,11 @@ def l1_transparent_contract() -> None:
             channel_sync_tv_coordinate=None)
         for k, v in kw.items():
             setattr(ns, k, v)
-        return _eff_tv(mod._apply_time_varying_cli(ns, {}))
+        return _eff_tv(_apply_time_varying_cli(ns, {}))
 
     e = tv_eff(channel_sync_tv=True, channel_sync_tv_policy="hold",
                channel_sync_tv_coordinate="latest-start")
-    record("p12d.透明入口的 TV 开关被覆写 (enabled/policy/coordinate)",
+    record("p12d.remux/编码入口的 TV 开关被覆写 (enabled/policy/coordinate)",
            e["time_varying"] is True and e["tv_policy"] == "hold"
            and e["tv_coordinate"] == "latest-start",
            f"{e['time_varying']} {e['tv_policy']} {e['tv_coordinate']}")
@@ -1014,35 +1164,59 @@ def l1_transparent_contract() -> None:
     record("p12d.显式关闭 --channel-sync-tv 不会被当成 None",
            e["time_varying"] is False)
 
-    tree = ast.parse((root / "1kt.py").read_text(encoding="utf-8"))
-    callers = set()
-    for node in ast.walk(tree):
-        if not isinstance(node, ast.FunctionDef):
-            continue
-        for sub in ast.walk(node):
-            if (isinstance(sub, ast.Call)
-                    and isinstance(sub.func, ast.Name)
-                    and sub.func.id == "_apply_time_varying_cli"):
-                callers.add(node.name)
-    record("p12d.经典入口与透明入口共用同一份 TV 覆盖 (不再各写一份)",
-           {"main", "transparent_main"} <= callers,
-           f"callers={sorted(callers)}")
+    cli_src = (root / "production" / "cli.py").read_text(
+        encoding="utf-8", errors="replace")
+    run_src = (root / "production" / "run.py").read_text(
+        encoding="utf-8", errors="replace")
+    tv_defs = [
+        n.name for n in ast.walk(ast.parse(cli_src))
+        if isinstance(n, ast.FunctionDef)
+        and n.name == "_apply_time_varying_cli"
+    ]
+    record("p12d.TV 覆盖实现只有一份 (production/cli.py, 不再各写一份)",
+           len(tv_defs) == 1
+           and "return _apply_time_varying_cli(args, opts)" in cli_src,
+           f"defs={tv_defs}")
+    record("p12d.编码入口与 remux 入口共用 _build_channel_sync_opts",
+           run_src.count("_build_channel_sync_opts(") >= 2
+           and "_apply_time_varying_cli(args, opts)" in cli_src,
+           f"run call sites={run_src.count('_build_channel_sync_opts(')}")
 
-    # --- 10. 汇总口径: 同步失败必须单列, 不能混进 failed=0 的 done ------
-    # 2026-10-29 实测: 两个长片一边打 [SYNC-FAIL], 一边在汇总写 failed=0。
-    for status, want in (
-        ("applied", "synced"), ("already_aligned", "synced"),
-        ("not_eligible", "skipped"), ("tool_missing", "skipped"),
-        ("measure_failed", "failed"), ("verify_failed", "failed"),
-        ("tv_not_configured", "failed"),
-    ):
-        got = mod._transparent_sync_outcome(status)
-        record(f"p12d.透明终态 {status} -> {want}", got == want,
-               f"got={got}")
-    src_kt = (root / "1kt.py").read_text(encoding="utf-8")
-    record("p12d.汇总行单列 sync_skipped/sync_failed",
-           "sync_skipped=%d" in src_kt and "sync_failed=%d" in src_kt
-           and 'counters["sync_failed"] += 1' in src_kt)
+    # --- 10. remux 报告口径: 同步终态必须逐文件保留, 不能静默丢弃 --------
+    # 透明模式删除后, 逐文件 remux 报告 (logs/remux_reports/<stem>.json) 是
+    # 同步终态的唯一携带者。硬校验失败才算 failed; 同步失败
+    # (measure_failed / verify_failed / ...) 必须原样写进报告, 不能被写成
+    # "done 且无音频替换" 而丢掉原因。
+    from core.remux import _sync_summary
+
+    for status in ("applied", "already_aligned", "not_eligible",
+                   "measure_failed", "verify_failed", "time_varying_failed"):
+        rep = _sync_summary({"status": status, "detail": f"detail-{status}"})
+        record(f"p12d.remux 报告保留同步终态 {status}",
+               rep.get("status") == status
+               and rep.get("detail") == f"detail-{status}",
+               f"{rep.get('status')!r} / {rep.get('detail')!r}")
+    rep = _sync_summary({
+        "status": "applied", "anchor_stream": 1, "result_scope": "partial",
+        "channels": [{"stream": 0, "decision": "fixed",
+                      "shift_samples": 944}],
+        "audio_files": [Path("a_0.mov")],
+    })
+    record("p12d.remux 报告逐轨保留 decision/shift (可审计)",
+           rep.get("anchor_stream") == 1
+           and rep.get("result_scope") == "partial"
+           and rep.get("channels") == [{"stream": 0, "decision": "fixed",
+                                        "shift_samples": 944,
+                                        "reason": None}]
+           and rep.get("audio_files") == ["a_0.mov"],
+           f"{rep}")
+    remux_src = (root / "core" / "remux.py").read_text(
+        encoding="utf-8", errors="replace")
+    record("p12d.remux 逐文件报告 + 汇总 failed 计数都已落盘",
+           '"remux_reports"' in remux_src
+           and 'result.report["channel_sync"] = _sync_summary(' in remux_src
+           and '"failed": failed' in remux_src
+           and "remux_summary.json" in remux_src)
 
 
 # ==========================================================================

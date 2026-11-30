@@ -1,13 +1,13 @@
 """Explicit configuration loading and executable discovery.
 
-The x265 workflow loads exactly:
+Encoder/scaling profiles live in the repository's ``configs/`` directory
+(``configs/x265.json``, ``configs/x265_scaling.json``, ...).  They are
+resolved relative to the project root; an explicit ``--config`` path may be
+absolute, relative to the project root, or relative to ``configs/``.
 
-    x265.json           base 4K60 profiles
-    x265_scaling.json   source-dependent scaling rules
-
-There is no "*.json beside the script" heuristic: the project directory
-also holds nvenc.json / qsv.json / vce.json (future encoders), which
-must never be auto-detected or modified by this workflow.
+There is no "*.json anywhere" heuristic: a fixed default name is looked up
+in exactly two places (project root for backward compatibility, then
+``configs/``), so an unrelated JSON can never be auto-detected or modified.
 """
 
 from __future__ import annotations
@@ -30,17 +30,21 @@ def resolve_config_file(
         p = Path(explicit)
         if not p.is_absolute():
             p = script_dir / p
+            if not p.is_file():
+                p = script_dir / "configs" / explicit
         if not p.is_file():
             raise FileNotFoundError(f"JSON config not found: {p}")
         return p.resolve()
 
-    p = script_dir / default_name
-    if not p.is_file():
-        raise FileNotFoundError(
-            f"{default_name} not found beside the script: {p}. "
-            "Use an explicit option to specify it."
-        )
-    return p.resolve()
+    for p in (script_dir / default_name,
+              script_dir / "configs" / default_name):
+        if p.is_file():
+            return p.resolve()
+    raise FileNotFoundError(
+        f"{default_name} not found beside the script or in configs/: "
+        f"{script_dir / default_name}. "
+        "Use an explicit option to specify it."
+    )
 
 
 def load_json_file(path: Path) -> dict[str, Any]:

@@ -107,7 +107,7 @@
 | `rx7900xt.txt` | RDNA3 能力特性探测 |
 | `AMF_Video_Encode_API.md` | AMD Media Framework 编码 API 文档 |
 
-> VCE 后端在本项目中**仍未接线**（`vce.json` 已备），这些资料是为将来扩展留的。
+> VCE 后端在本项目中**仍未接线**（`configs/vce.json` 已备），这些资料是为将来扩展留的。
 
 ## 8. misc/ — 零散存档
 

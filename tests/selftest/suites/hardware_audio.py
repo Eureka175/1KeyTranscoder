@@ -260,15 +260,41 @@ def l1_hardware_audio() -> None:
     record("v08hw.arch 硬件侧**代码**里不出现音频域内部类型名 "
            "(注释/文档字符串不算越界)",
            not found, f"{found}")
+    # v0.9.24: `1kt.py` is a thin launcher; dispatch/encode moved into
+    # production/{run,encode,cli}.py.  The boundary being asserted is the same
+    # one as before: no module of that production-entry layer imports a
+    # `core.audio_*` module directly -- audio is reached only through
+    # `production.output`.
     entry = (ROOT / "1kt.py").read_text(encoding="utf-8")
+    production_entry = [
+        ROOT / "production" / "run.py",
+        ROOT / "production" / "encode.py",
+        ROOT / "production" / "cli.py",
+        ROOT / "production" / "repair_mode.py",
+        ROOT / "production" / "dji_stage.py",
+    ]
     entry_deps = _audio_deps(ROOT / "1kt.py")
+    prod_deps = {f.name: _audio_deps(f) for f in production_entry
+                 if _audio_deps(f)}
+    run_src = (ROOT / "production" / "run.py").read_text(encoding="utf-8")
+    encode_src = (ROOT / "production" / "encode.py").read_text(
+        encoding="utf-8")
     record("v08hw.arch 生产入口不 import 任何 core.audio_* (含函数内)",
-           not [m for m in entry_deps if m.startswith("core.audio_")],
-           f"{entry_deps}")
+           not [m for m in entry_deps if m.startswith("core.audio_")]
+           and not any(m.startswith("core.audio_")
+                       for deps in prod_deps.values() for m in deps),
+           f"1kt={entry_deps} production={prod_deps}")
     record("v08hw.arch 生产入口只通过 production.output 触达音频",
-           entry_deps and set(entry_deps) == {"production.output"}
-           and "from production.output import" in entry,
-           f"{sorted(set(entry_deps))}")
+           "from production.output import" in run_src
+           and "from production.output import" in encode_src
+           and any(m.startswith("core.audio_")
+                   for m in _audio_deps(ROOT / "production" / "output.py")),
+           f"run={prod_deps.get('run.py')} encode={prod_deps.get('encode.py')}")
+    record("v08hw.arch 1kt.py 是 thin launcher (实现不在入口文件里)",
+           "from production.run import main" in entry
+           and "def main(" not in entry
+           and "from production.dji_stage import" in entry,
+           f"entry_lines={len(entry.splitlines())}")
     record("v08hw.arch 音频域不反向 import 视频后端实现",
            not [
                m for m in _video_deps(ROOT / "production" / "output.py")
@@ -276,19 +302,25 @@ def l1_hardware_audio() -> None:
            f"{_video_deps(ROOT / 'production' / 'output.py')}")
 
     # --- 4. 软硬件共用一个音频实现 (否则 §26 的等价性无法成立) ----------
-    tree = ast.parse(entry)
-    plan_calls = [
-        n for n in ast.walk(tree)
-        if isinstance(n, ast.Call)
-        and isinstance(n.func, ast.Name)
-        and n.func.id == "produce_audio_output"
-    ]
+    plan_calls: list[str] = []
+    for p in sorted((ROOT / "production").glob("*.py")):
+        tree_p = ast.parse(p.read_text(encoding="utf-8"))
+        for node in ast.walk(tree_p):
+            if (isinstance(node, ast.Call)
+                    and isinstance(node.func, ast.Name)
+                    and node.func.id == "produce_audio_output"):
+                plan_calls.append(p.name)
     record("v08hw.parity 生产入口只有一个 produce_audio_output 调用点 "
            "(软硬件共用, 不复制音频逻辑)",
-           len(plan_calls) == 1, f"call sites={len(plan_calls)}")
+           plan_calls == ["encode.py"], f"call sites={plan_calls}")
+    handoff_at = encode_src.find("def _audio_plan_handoff")
     record("v08hw.parity 硬件接手钩子与软件路径调用同一个编排函数",
-           "_apply_audio_plan" in entry
-           and entry.count("_apply_audio_plan(") >= 3)
+           "_apply_audio_plan" in encode_src
+           and encode_src.count("_apply_audio_plan(") >= 3
+           and handoff_at >= 0
+           and "_apply_audio_plan(" in encode_src[handoff_at:],
+           f"apply occurrences={encode_src.count('_apply_audio_plan(')} "
+           f"handoff_at={handoff_at}")
 
     # --- 5. 执行顺序: 视频产物 -> 音频 -> Composer ----------------------
     record("v08hw.order 接手方拿到的是**视频产物** + 目标路径 + 工作目录",
@@ -309,9 +341,16 @@ def l1_hardware_audio() -> None:
     #     so a future phase that adds an argument must edit this list and cannot
     #     slip one in silently -- which is exactly what the frozen count did;
     #   * the three are the opt-in and are off by default.
+    #
+    # v0.9.24: the parser moved out of `1kt.py` into `production/cli.py` (the
+    # root entry is a 29-line launcher), and the transparent-mode switch
+    # `--channel-sync-transparent` was deleted -- its capability merged into
+    # `--remux --channel-sync`. Both are part of the contract asserted here.
     import re
 
-    args_now = set(re.findall(r'add_argument\(\s*["\'](--[a-z0-9-]+)', entry))
+    cli_entry = (ROOT / "production" / "cli.py").read_text(encoding="utf-8")
+    args_now = set(re.findall(
+        r'add_argument\(\s*["\'](--[a-z0-9-]+)', cli_entry))
     P46_ADDED = {"--channel-sync-tv", "--channel-sync-tv-policy",
                  "--channel-sync-tv-coordinate"}
     # P4.12 — 分组锚点的两个开关。与本集合里其它条目同一处理: 手写登记,
@@ -364,11 +403,18 @@ def l1_hardware_audio() -> None:
     # source chroma; these two options are the explicit manual overrides.
     # v0.9.19: --remux is a new input-transform mode (no encoder).
     OUTPUT_FORMAT_ADDED = {"--output-depth", "--output-chroma", "--remux"}
+    # v0.9.24: two help views (`--help` short, `--help-all` full). Only the
+    # long form is visible to the source-scan regex (the short option is
+    # registered as "-h", "--help" in one add_argument call).
+    HELP_VIEWS_ADDED = {"--help-all"}
+    # v0.9.24: `--channel-sync-transparent` 已从 baseline 移除 —— 能力并入
+    # `--remux --channel-sync`。这里从 V080_BASELINE 中删掉它, 并在下面单独
+    # 断言"已删除且不是隐藏别名"; 若有人把它加回来, 两条断言都会失败。
     V080_BASELINE = {
         "--version", "--input", "--output", "--preset", "--encoder", "--config",
         "--scaling-config", "--tool-nvencc", "--tool-qsvencc",
         "--ffmpeg", "--ffprobe", "--gpac-dir", "--gyroflow",
-        "--channel-sync", "--channel-sync-transparent", "--audio-plan",
+        "--channel-sync", "--audio-plan",
         "--check", "--jobs", "--experimental-multihw", "--log-level",
         "--verbose", "--fresh-log", "--headless", "--retry-list",
         "--keep-work", "--no-downgrade", "--dry-run",
@@ -377,37 +423,52 @@ def l1_hardware_audio() -> None:
            "--audio-plan" in args_now
            and (V080_BASELINE - THIS_PHASE_ADDED) <= args_now,
            f"missing: {sorted((V080_BASELINE - THIS_PHASE_ADDED) - args_now)}")
+    record("v08hw.cli 旧透明开关 --channel-sync-transparent 已移除 (不是别名)",
+           "--channel-sync-transparent" not in args_now
+           and "--channel-sync-transparent" not in entry,
+           f"still present: {'--channel-sync-transparent' in args_now}")
     record("v08hw.cli 除 P4.6/P4.12 的 opt-in 与本阶段新增外, 没有其它参数",
            args_now - P46_ADDED - P412_ADDED - THIS_PHASE_ADDED
            - REPAIR_ADDED - ASYNC_ADDED - DJI_JOIN_ADDED
-           - OUTPUT_FORMAT_ADDED <= V080_BASELINE,
+           - OUTPUT_FORMAT_ADDED - HELP_VIEWS_ADDED <= V080_BASELINE,
            f"unexpected: "
-           f"{sorted(args_now - P46_ADDED - P412_ADDED - THIS_PHASE_ADDED - REPAIR_ADDED - ASYNC_ADDED - DJI_JOIN_ADDED - OUTPUT_FORMAT_ADDED - V080_BASELINE)}")
+           f"{sorted(args_now - P46_ADDED - P412_ADDED - THIS_PHASE_ADDED - REPAIR_ADDED - ASYNC_ADDED - DJI_JOIN_ADDED - OUTPUT_FORMAT_ADDED - HELP_VIEWS_ADDED - V080_BASELINE)}")
     record("v08hw.cli 输出格式覆盖参数存在且默认不指定",
            OUTPUT_FORMAT_ADDED <= args_now
-           and entry.count("--output-depth") >= 1
-           and entry.count("--output-chroma") >= 1)
+           and cli_entry.count("--output-depth") >= 1
+           and cli_entry.count("--output-chroma") >= 1)
     record("v08hw.cli v0.8.8 归档修复模式已合入主程序 (--repair + 修复选项)",
            REPAIR_ADDED <= args_now)
     # v0.9.14: DJI 分段连接必须是真开关 (默认关闭 + 真分派), 不能是空参数。
-    _dji_at = entry.find('"--dji-join",')
-    _dji_block = entry[_dji_at:_dji_at + 500] if _dji_at >= 0 else ""
+    # v0.9.24: 分派代码在 production/{run,dji_stage}.py (入口已拆分)。
+    dji_stage_src = (ROOT / "production" / "dji_stage.py").read_text(
+        encoding="utf-8")
+    _dji_at = cli_entry.find('"--dji-join",')
+    _dji_block = cli_entry[_dji_at:_dji_at + 500] if _dji_at >= 0 else ""
     record("v08hw.cli v0.9.14 DJI 分段连接开关存在且默认关闭 (--dji-join)",
            DJI_JOIN_ADDED <= args_now
            and 'action="store_true"' in _dji_block
            and "default=False" in _dji_block,
            f"at={_dji_at} block={_dji_block[:80]!r}")
     record("v08hw.cli --dji-join 真正分派到 core.dji_join (输入集替换)",
-           "from core.dji_join import" in entry
-           and 'getattr(args, "dji_join", False)' in entry
-           and "_dji_join_prepare(" in entry
-           and "source_root = dji_pipeline.root" in entry
-           and "sources = dji_pipeline.sources" in entry
-           and "progress_cb=dji_progress" in entry
-           and "ensure_ready(src)" in entry)
+           "from core.dji_join import" in dji_stage_src
+           and "def prepare_staging(" in dji_stage_src
+           and 'getattr(args, "dji_join", False)' in run_src
+           and "dji_pipeline, dji_exit = prepare_staging(" in run_src
+           and "source_root = dji_pipeline.root" in run_src
+           and "sources = dji_pipeline.sources" in run_src
+           and "progress_cb=encode_progress" in run_src
+           and "dji_pipeline.note_progress" in run_src
+           and "ensure_ready(src)" in run_src)
+    # v0.9.24: repair mode lives in production/repair_mode.py, which imports
+    # the user-facing `scripts/archive_repair` module (root-directory reorg).
+    repair_src = (ROOT / "production" / "repair_mode.py").read_text(
+        encoding="utf-8")
     record("v08hw.cli --repair 实际分派到 archive_repair.run_repair (不是空开关)",
-           "archive_repair.run_repair" in entry
-           and 'getattr(args, "repair", False)' in entry)
+           "from scripts import archive_repair" in repair_src
+           and "archive_repair.run_repair" in repair_src
+           and 'getattr(args, "repair", False)' in run_src
+           and "return repair_main(args, input_root, output_root)" in run_src)
     # The removals are asserted as *gone*, not merely absent from the list --
     # otherwise a future re-add would pass unnoticed.
     record("v08hw.cli 旧硬解开关已移除 (不是保留为别名)",
@@ -415,23 +476,23 @@ def l1_hardware_audio() -> None:
            f"still present: {sorted(args_now & HW_DECODE_REMOVED)}")
     record("v08hw.cli --no-metadata 已加入 (元数据策略, 非解码开关)",
            "--no-metadata" in args_now)
-    _tv_at = entry.find("--channel-sync-tv")
+    _tv_at = cli_entry.find("--channel-sync-tv")
     record("v08hw.cli P4.6 的三个参数就是时变 opt-in, 且默认关闭",
            P46_ADDED <= args_now
            and _tv_at >= 0
-           and "default=None" in entry[_tv_at: _tv_at + 400],
+           and "default=None" in cli_entry[_tv_at: _tv_at + 400],
            f"present: {sorted(P46_ADDED & args_now)}")
-    _grp_at = entry.find("--channel-sync-groups")
+    _grp_at = cli_entry.find("--channel-sync-groups")
     record("v08hw.cli P4.12 的分组锚点参数存在, 且默认关闭 (default=None)",
            P412_ADDED <= args_now
            and _grp_at >= 0
-           and "default=None" in entry[_grp_at: _grp_at + 400],
+           and "default=None" in cli_entry[_grp_at: _grp_at + 400],
            f"present: {sorted(P412_ADDED & args_now)}")
-    _acc_at = entry.find("--channel-sync-accurate")
+    _acc_at = cli_entry.find("--channel-sync-accurate")
     record("v08hw.cli v0.8.7 的精确模式参数存在, 且默认关闭 (default=None)",
            "--channel-sync-accurate" in args_now
            and _acc_at >= 0
-           and "default=None" in entry[_acc_at: _acc_at + 400],
+           and "default=None" in cli_entry[_acc_at: _acc_at + 400],
            f"at={_acc_at}")
 
 

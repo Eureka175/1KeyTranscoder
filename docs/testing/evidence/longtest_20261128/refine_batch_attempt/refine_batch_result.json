@@ -1,0 +1,58 @@
+{
+  "experiment": "KTS_GPU_REFINE_BATCH=1 (exact=1) for window full-rate refine",
+  "result": "ACCEPTED: parity on C1305/C1306, GPU active ratio ~doubles, wall neutral/slightly better",
+  "C1305": {
+    "on": {
+      "wall_s": 94.774,
+      "gpu_active_s": 17.434,
+      "gpu_active_ratio": 0.184,
+      "window_measure_s": 27.912,
+      "sha": "281adbd0afb78b7fd10535f4d449203b3fdbf50371c1336fd146b1283d03de87"
+    },
+    "off": {
+      "wall_s": 95.833,
+      "gpu_active_s": 9.952,
+      "gpu_active_ratio": 0.1038,
+      "window_measure_s": 29.72,
+      "sha": "281adbd0afb78b7fd10535f4d449203b3fdbf50371c1336fd146b1283d03de87"
+    }
+  },
+  "C1306": {
+    "on": {
+      "wall_s": 81.704,
+      "gpu_active_s": 15.965,
+      "gpu_active_ratio": 0.1954,
+      "window_measure_s": 42.251,
+      "sha": "1dd49c45ee4706371f3a03fceaca41e16c008c1b5aa1d0a7dfe555a8b3b82dee"
+    },
+    "off": {
+      "wall_s": 81.953,
+      "gpu_active_s": 9.78,
+      "gpu_active_ratio": 0.1193,
+      "window_measure_s": 40.061,
+      "sha": "1dd49c45ee4706371f3a03fceaca41e16c008c1b5aa1d0a7dfe555a8b3b82dee"
+    }
+  },
+  "conclusion": "Exact batched refine preserves byte-identical output and raises GPU active ratio from ~10-12% to ~18-20%; keep default on for GPU alignment, with env opt-out.",
+  "default_runs": {
+    "C1305": {
+      "wall_s": 97.719,
+      "gpu_active_s": 18.92,
+      "gpu_active_ratio": 0.1936,
+      "window_measure_s": 27.721,
+      "residual_measure_s": 21.354,
+      "long_take_s": 45.393,
+      "sha": "281adbd0afb78b7fd10535f4d449203b3fdbf50371c1336fd146b1283d03de87"
+    },
+    "C1306": {
+      "wall_s": 81.768,
+      "gpu_active_s": 14.38,
+      "gpu_active_ratio": 0.1759,
+      "window_measure_s": 40.809,
+      "residual_measure_s": 16.049,
+      "long_take_s": 32.324,
+      "sha": "1dd49c45ee4706371f3a03fceaca41e16c008c1b5aa1d0a7dfe555a8b3b82dee"
+    }
+  },
+  "decision": "default KTS_GPU_REFINE_BATCH=1 for GPU alignment; env 0 opt-out"
+}

@@ -17,7 +17,7 @@ from pathlib import Path
 
 from ..paths import record, section
 
-import archive_repair as ar
+from scripts import archive_repair as ar
 
 
 def _facts(**over) -> dict:

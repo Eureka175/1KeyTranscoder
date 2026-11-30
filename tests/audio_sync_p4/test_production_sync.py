@@ -947,7 +947,11 @@ def t9_default_path() -> None:
     # STRENGTHENED (P4.4): these were substring scans, so a *comment* naming
     # the module read as a reference, while an aliased import read as clean.
     # The property is a dependency, so it is read from the import statements.
-    SANCTIONED_TV_IMPORTERS = {"audio_sync_tv_exec.py", "channel_sync.py"}
+    # v0.9.24: `core/long_take.py` is the production long-take orchestration
+    # module (default time-varying fallback), imported lazily by channel_sync
+    # 5c; it legitimately imports both the explicit TV stack and its executor.
+    SANCTIONED_TV_IMPORTERS = {"audio_sync_tv_exec.py", "channel_sync.py",
+                              "long_take.py"}
     core = REPO / "core"
     refs = sorted(f.name for f in core.glob("*.py")
                   if f.name != "audio_sync_tv.py"
@@ -966,10 +970,21 @@ def t9_default_path() -> None:
           and "audio_plan.py" not in refs and "audio_models.py" not in refs,
           f"{refs}")
 
-    # 1kt.py must not import it either
-    kt = (REPO / "1kt.py").read_text(encoding="utf-8", errors="replace")
-    value("T9.7 1kt.py does not import audio_sync_tv",
-          not _imports_audio_sync_tv(kt))
+    # v0.9.24: `1kt.py` is a thin launcher (`from production.run import main`);
+    # the batch entry and CLI parser moved to production/{run,cli}.py.  The
+    # property is unchanged: none of them may import the time-varying stack.
+    for label, path in (
+        ("1kt.py", REPO / "1kt.py"),
+        ("production/run.py", REPO / "production" / "run.py"),
+        ("production/cli.py", REPO / "production" / "cli.py"),
+    ):
+        text = path.read_text(encoding="utf-8", errors="replace")
+        value(f"T9.7 {label} does not import audio_sync_tv",
+              not _imports_audio_sync_tv(text))
+    value("T9.7b the thin 1kt.py launcher still routes through production.run",
+          "from production.run import main"
+          in (REPO / "1kt.py").read_text(encoding="utf-8",
+                                         errors="replace"))
     ap = (REPO / "core" / "audio_plan.py").read_text(encoding="utf-8",
                                                      errors="replace")
     value("T9.8 core/audio_plan.py does not import audio_sync_tv",

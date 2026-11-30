@@ -17,24 +17,24 @@ def l1_cli_v062() -> None:
     import logging as _logging
 
     # ---- §1 CLI 大小写不敏感 (argparse type=str.lower) ----
-    sys.argv = ["1kt.py"]
-    from importlib import reload
-    import importlib
-    kt = importlib.import_module("1kt") if "1kt" in sys.modules else None
+    # v0.9.24: `1kt.py` is a thin launcher (`from production.run import main`),
+    # so the parser and the autoselect helpers are imported from their real
+    # modules instead of exec'ing 1kt.py and reading attributes off it.
+    from core.autoselect import (
+        AUTOSELECT_ORDER,
+        HW_AUTOSELECT_FALLBACK,
+        resolve_default_backend,
+    )
+    from production.cli import parse_args
+    from production import run as production_run
+
     parser_ok = True
     try:
-        if kt is None:
-            import importlib.util
-            spec = importlib.util.spec_from_file_location("kt_mod",
-                                                          ROOT / "1kt.py")
-            kt = importlib.util.module_from_spec(spec)
-            sys.modules["kt_mod"] = kt
-            spec.loader.exec_module(kt)
         for argv_preset, want in (("HQ", "hq"), ("hq", "hq"), ("Hq", "hq"),
                                   ("uhq", "uhq"), ("FAST", "fast")):
             sys.argv = ["1kt.py", "--input", ".", "--output", ".",
                         "--preset", argv_preset]
-            ns = kt.parse_args()
+            ns = parse_args()
             record(f"v062.preset 大小写 {argv_preset} -> {want}",
                    ns.preset == want, f"got={ns.preset}")
         # `--preset all` was removed: fanning one run over every preset
@@ -44,7 +44,7 @@ def l1_cli_v062() -> None:
         try:
             sys.argv = ["1kt.py", "--input", ".", "--output", ".",
                         "--preset", "all"]
-            kt.parse_args()
+            parse_args()
             record("v062.--preset all 已移除 (不再接受)", False,
                    "parse_args accepted 'all'")
         except SystemExit:
@@ -53,15 +53,15 @@ def l1_cli_v062() -> None:
         sys.argv = ["1kt.py", "--input", ".", "--output", ".",
                     "--encoder", "NVENC"]
         record("v062.encoder 大小写 NVENC -> nvenc",
-               kt.parse_args().encoder == "nvenc")
+               parse_args().encoder == "nvenc")
         sys.argv = ["1kt.py", "--input", ".", "--output", ".",
                     "--check", "FULL"]
         record("v062.check 大小写 FULL -> full",
-               kt.parse_args().check == "full")
+               parse_args().check == "full")
         sys.argv = ["1kt.py", "--input", ".", "--output", ".",
                     "--log-level", "DEBUG"]
         record("v062.log-level 大小写 DEBUG -> debug",
-               kt.parse_args().log_level == "debug")
+               parse_args().log_level == "debug")
     except Exception as exc:               # noqa: BLE001
         parser_ok = False
         record("v062.parse_args 可导入可调用", False,
@@ -71,12 +71,12 @@ def l1_cli_v062() -> None:
 
     # ---- §4 默认后端自动选择顺序 ----
     record("v062.autoselect 顺序 = NVENC -> QSV",
-           kt.AUTOSELECT_ORDER == ("nvenc", "qsv"),
-           f"{kt.AUTOSELECT_ORDER}")
+           AUTOSELECT_ORDER == ("nvenc", "qsv"),
+           f"{AUTOSELECT_ORDER}")
     record("v062.autoselect 兜底 = x265",
-           kt.HW_AUTOSELECT_FALLBACK == "x265")
+           HW_AUTOSELECT_FALLBACK == "x265")
     record("v062.autoselect 不含 AV1 (不静默改编码格式)",
-           all("av1" not in n for n in kt.AUTOSELECT_ORDER))
+           all("av1" not in n for n in AUTOSELECT_ORDER))
     seen: list[str] = []
 
     # `--no-hw-autoselect` was removed. It existed to restore the pre-v0.6.2
@@ -86,7 +86,7 @@ def l1_cli_v062() -> None:
     class _Ns:
         pass
 
-    got = kt.resolve_default_backend(_Ns(), ROOT, log=lambda m: seen.append(m))
+    got = resolve_default_backend(_Ns(), ROOT, log=lambda m: seen.append(m))
     record("v062.resolve_default_backend 现在总是探测硬件",
            any("autoselect" in m for m in seen),
            f"probe log={seen[:2]}")
@@ -101,12 +101,12 @@ def l1_cli_v062() -> None:
         sys.argv = ["1kt.py", "--input", ".", "--output", ".",
                     "--encoder", name]
         record(f"v062.--encoder {name} 被解析为显式选择",
-               kt.parse_args().encoder == name)
+               parse_args().encoder == name)
 
     # ---- jobs: default auto, bounded, positive ----
     sys.argv = ["1kt.py", "--input", ".", "--output", "."]
     record("v062.--jobs 默认 = auto (硬件优先下的合理默认并发)",
-           kt.parse_args().jobs == "auto", f"got={kt.parse_args().jobs}")
+           parse_args().jobs == "auto", f"got={parse_args().jobs}")
 
     # ---- multihw owns backend selection outright ----
     # A mode that probes and schedules its own encoders cannot also be told
@@ -114,8 +114,13 @@ def l1_cli_v062() -> None:
     # report name a backend other than the one that ran.
     import inspect
 
-    main_src = inspect.getsource(kt.main)
-    multihw_at = main_src.find("experimental_multihw")
+    main_src = inspect.getsource(production_run.main)
+    # Anchor on the real branch (`if args.experimental_multihw:`); the first
+    # occurrence of the flag name is an earlier warning block and would slide
+    # the window past the conflict checks.
+    multihw_at = main_src.find("if args.experimental_multihw:")
+    if multihw_at < 0:
+        multihw_at = main_src.find("selects its own hardware")
     block = main_src[multihw_at:multihw_at + 6000] if multihw_at >= 0 else ""
     record("v062.multihw 与 --encoder 是硬冲突",
            "if args.encoder:" in block

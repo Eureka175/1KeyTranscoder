@@ -58,7 +58,7 @@ REPO = Path(__file__).resolve().parents[2]
 if str(REPO) not in sys.path:
     sys.path.insert(0, str(REPO))
 
-import archive_repair as ar                            # noqa: E402
+from scripts import archive_repair as ar               # noqa: E402
 import core.channel_sync as cs                          # noqa: E402
 from core import audio_sync_tv as tv                    # noqa: E402
 from core import sync_estimate as se                    # noqa: E402

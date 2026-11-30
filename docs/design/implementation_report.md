@@ -178,11 +178,11 @@ QSV 单文件端到端（A7M5 6s）：**41/0/0 + Gyroflow PASS**。
 
 ## 9. watchfolder 与启动器
 
-- `watchfolder.py`：每 `--interval` 秒把主程序作为子进程跑一轮
+- `scripts/watchfolder.py`：每 `--interval` 秒把主程序作为子进程跑一轮
   （续跑逻辑使重复轮询近零开销）；`--once` 供测试；Ctrl+C 停止。
 - `start.bat`：设置输入/输出目录、编码器、档位、轮询间隔后启动
   watchfolder（`--auto-downgrade` 无人值守）。
-- **实测**：`watchfolder.py --once`（NVENC，单文件）rc=0，输出交付。
+- **实测**：`scripts/watchfolder.py --once`（NVENC，单文件）rc=0，输出交付。
 
 ## 10. 已知问题与后续
 
@@ -206,7 +206,7 @@ python tests\run_selfcheck.py --encoder nvenc
 python tests\run_selfcheck.py --encoder qsv
 
 # watchfolder
-python watchfolder.py --input <in> --output <out> --encoder nvenc --preset hq --interval 60
+python scripts/watchfolder.py --input <in> --output <out> --encoder nvenc --preset hq --interval 60
 
 # 回滚
 git checkout pre_S1S5

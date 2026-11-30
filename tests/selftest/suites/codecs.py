@@ -12,7 +12,7 @@ from ..paths import section
 def l1_x265() -> None:
     section("L1 x265 P0 修复断言")
     import json
-    cfg = json.loads((ROOT / "x265.json").read_text(encoding="utf-8"))
+    cfg = json.loads((ROOT / "configs" / "x265.json").read_text(encoding="utf-8"))
     for tier, p in cfg["profile"].items():
         # rd 值域 2-6 均合法; FAST 档按用户决定保持 rd=2
         # (psy-rd 在 rd<3 时静默失效, 属已知取舍, 不改)
@@ -30,7 +30,7 @@ def l1_x265() -> None:
     from core.source_classifier import SourceClassifier
     from encoders.x265 import X265Backend
     from core.config import load_scaling_config
-    scfg = load_scaling_config(ROOT / "x265_scaling.json")
+    scfg = load_scaling_config(ROOT / "configs" / "x265_scaling.json")
     eng = ScalingEngine(scfg)
     clf = SourceClassifier(scfg)
     src = SourceInfo(
@@ -138,8 +138,8 @@ def l1_nvenc_dynamic_vbv() -> None:
         video_bitrate_kbps=150000.0, video_stream_count=1,
         stream_info=(),
     )
-    nvenc = json.loads((ROOT / "nvenc.json").read_text(encoding="utf-8"))
-    path = ROOT / "x265_scaling.json"
+    nvenc = json.loads((ROOT / "configs" / "nvenc.json").read_text(encoding="utf-8"))
+    path = ROOT / "configs" / "x265_scaling.json"
     load_scaling_config(path)  # validate the shared table first
 
     uhq, audit = apply_nvenc_dynamic_profile(
@@ -170,7 +170,7 @@ def l1_nvenc_dynamic_vbv() -> None:
            f"max={fallback.get('max_bitrate')} "
            f"vbv={fallback.get('vbv_bufsize')}")
 
-    qsv = json.loads((ROOT / "qsv.json").read_text(encoding="utf-8"))
+    qsv = json.loads((ROOT / "configs" / "qsv.json").read_text(encoding="utf-8"))
     qsv_static = {
         "UHQ": (100000, 300000),
         "HQ": (80000, 240000),
@@ -210,8 +210,8 @@ def l1_av1() -> None:
            plan_initial_format(b, "nvencc", "4:2:0", 10, "av1")
            == (("4:2:0", 10), False))
     import json
-    for name, path in (("nvenc_av1.json", ROOT / "nvenc_av1.json"),
-                       ("qsv_av1.json", ROOT / "qsv_av1.json")):
+    for name, path in (("nvenc_av1.json", ROOT / "configs" / "nvenc_av1.json"),
+                       ("qsv_av1.json", ROOT / "configs" / "qsv_av1.json")):
         cfg = json.loads(path.read_text(encoding="utf-8"))
         tiers = set(cfg["profile"])
         record(f"av1.{name} 四档完整", tiers == {"UHQ", "HQ", "SMALL", "FAST"},
@@ -236,7 +236,7 @@ def l1_av1() -> None:
         format_svt_value,
     )
     from core.models import SourceInfo
-    svt_cfg = load_svtav1_config(ROOT / "svtav1.json")
+    svt_cfg = load_svtav1_config(ROOT / "configs" / "svtav1.json")
     record("av1.svtav1.json 加载+四档", set(svt_cfg["profile"])
            == {"UHQ", "HQ", "SMALL", "FAST"}, f"cfg=ok")
     for t, p in svt_cfg["profile"].items():
@@ -273,7 +273,7 @@ def l1_av1() -> None:
     from core.scaling import ScalingEngine
     from core.source_classifier import SourceClassifier
     from core.config import load_scaling_config
-    sc = load_scaling_config(ROOT / "svtav1_scaling.json")
+    sc = load_scaling_config(ROOT / "configs" / "svtav1_scaling.json")
     eng = ScalingEngine(sc)
     cls_ = SourceClassifier(sc).classify(si422)
     eff = eng.build(

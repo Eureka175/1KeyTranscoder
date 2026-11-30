@@ -30,15 +30,20 @@ python 1kt.py \
   --dji-join
 ```
 
-Several input roots (e.g. two sibling date folders): the `dji_join.py` wrapper
-accepts multiple roots and forwards them one by one to `1kt.py --dji-join`:
+Several input roots (e.g. two sibling date folders): the
+`scripts/dji_join.py` wrapper accepts multiple roots and forwards them one by
+one to `1kt.py --dji-join`:
 
 ```text
-python dji_join.py \
+python scripts/dji_join.py \
   --input "F:\Pictures\2026\202611\20261114" "F:\Pictures\2026\202611\20261115" \
   --output "F:\archive\202611" \
   --encoder nvenc --preset fast --scale 0.25 --check basic --headless
 ```
+
+> v0.9.24 起辅助脚本从仓库根目录迁入 `scripts/`：旧
+> `python dji_join.py ...` 需改为 `python scripts/dji_join.py ...`;
+> `start.bat` 也已改为调用 `python scripts\watchfolder.py`。
 
 Related options:
 
@@ -47,10 +52,15 @@ Related options:
 | `--dji-join` | Enable split detection + progressive lossless joining, then encode. Default off. |
 | `--dji-join-keep-temp` | Keep every joined file and the `.dji_join_work_*` tree even after success. Disk use returns to the sum of all joined groups. |
 | `--dry-run --dji-join` | Detect/report groups only; no join, no encode. |
-| `dji_join.py --join-only` | Materialise the complete staging tree eagerly and stop before encoding (inspection / manual use). |
+| `scripts/dji_join.py --join-only` | Materialise the complete staging tree eagerly and stop before encoding (inspection / manual use). |
 
 Rejected combinations (explicit `FATAL`, never a silent fallback):
-`--repair`, `--retry-list`, `--channel-sync-transparent`.
+`--repair`, `--retry-list`.
+
+> v0.9.24 removed `--channel-sync-transparent`. It is no longer a rejected
+> combination because it no longer exists (unknown argument); use
+> `--remux --channel-sync` for the lossless container + audio-alignment path,
+> or plain `--channel-sync` for the encode pipeline.
 
 ## Detection
 
@@ -116,7 +126,8 @@ Progressive lifecycle:
 5. this repeats for every group; at most two joined groups exist on disk.
 
 `--dji-join-keep-temp` disables step 4, so it keeps every joined file and needs
-the sum of all groups free; the same applies to `dji_join.py --join-only`.
+the sum of all groups free; the same applies to
+`scripts/dji_join.py --join-only`.
 
 Staging lifecycle:
 
@@ -162,13 +173,17 @@ backends alike.  Hardware-first decode and the integrity gate are unchanged by
 
 ## Implementation
 
-- `1kt.py` — `--dji-join` switch, input-set substitution, staging lifecycle,
-  per-file preservation override for joined sources, encoder-progress hook.
+- `production/cli.py` / `production/run.py` — `--dji-join` switch, input-set
+  substitution, staging lifecycle, per-file preservation override for joined
+  sources, encoder-progress hook (v0.9.24: these lived in `1kt.py`; `1kt.py`
+  is now a thin process entry).
+- `production/dji_stage.py` — process-level staging registry / `cleanup_staging`
+  on exit (v0.9.24).
 - `core/dji_join.py` — detection, grouping, one-pass lossless join,
   `ProgressiveStager` (join-ahead, space guard, reclaim, reports).
 - `core/batch_hw.py` / `encoders/hw.py` — joined-source gate before probe,
   per-file finish notification, and progress forwarding to the stager.
-- `dji_join.py` — multi-root / `--join-only` convenience wrapper; it does not
+- `scripts/dji_join.py` — multi-root / `--join-only` convenience wrapper; it does not
   duplicate the join or encode logic.
 
 ## Verified result
@@ -242,16 +257,50 @@ python 1kt.py --input "D:\DJI" --output "D:\DJI_remux" --remux --dji-join
   async validation slot, so a worker waiting for `--check` does not hold a job;
 - a failed validation deletes the artifact and retries the remux once; a
   second failure marks the file failed;
-- `--no-metadata` keeps the remux lossless but reduces validation to
+- `--no-metadata` strips every metadata/data track (`djmd`/`dbgi`/`tmcd`),
+  keeps video+audio only, does not copy XML sidecars, and validates with
   container/frame checks;
 - XML sidecars are copied; sidecars belonging to the first segment are also
-  copied under the joined output name;
+  copied under the joined output name (not in `--no-metadata` mode);
 - `--dji-join-keep-temp` keeps the staging tree.
 
 Measured on the 3 × 2 s synthetic DJI set: 3/3 groups rebuilt, all `basic`
 and `full` checks PASS (full: Gyroflow PASS, quality N/A), staging removed.
 A single ungrouped 2 s DJI file also rebuilt successfully (28.9 → 28.1 MB,
 2.6% saved from container padding).
+
+### 2026-11-25: `--remux --channel-sync` with DJI (v0.9.24)
+
+`--remux` now auto-detects DJI sources by their `djmd`/`dbgi`/`tmcd` data
+tracks; `--dji-join` is optional and only means "join split segments first,
+then rebuild":
+
+```powershell
+python 1kt.py --input "D:\DJI" --output "D:\DJI_remux" --remux --channel-sync
+python 1kt.py --input "D:\DJI" --output "D:\DJI_remux" --remux --dji-join --channel-sync
+```
+
+- the container rebuild, metadata preservation (`djmd`/`dbgi`/`tmcd`),
+  `--check` levels, hard validation + one retry, XML sidecars and
+  `--jobs`/`--keep-work` behave exactly as in the `--remux --dji-join` section
+  above;
+- `--channel-sync` is optional audio alignment. DJI Action audio is normally
+  AAC 2ch (one stereo track), which is **not eligible** for channel-sync:
+  `run_channel_sync` returns `not_eligible`, the alignment step automatically
+  becomes a **no-op**, and the file is remuxed with its original audio. This
+  is a normal outcome, not a failure and not a fallback to a source copy;
+- a DJI source with an eligible layout (multiple independent mono PCM tracks,
+  48/96 kHz) goes through the same fixed-delay / long-take alignment path as
+  Sony;
+- no byte-identical output: `--remux` always rebuilds the container (padding
+  removed), even when the audio was already aligned;
+- `--no-metadata` combines with `--channel-sync`: audio alignment runs first,
+  then `djmd`/`dbgi`/`tmcd` are stripped and validation is container/frame +
+  audio-stream only.
+
+The old `--channel-sync-transparent` switch was removed in v0.9.24; DJI
+transparent preprocessing is now `--remux --channel-sync` (`--dji-join`
+optionally composes with it, no longer a rejected combination).
 
 ### 2026-11-23: async hardware integrity (default on)
 

@@ -248,7 +248,7 @@
 
     {"id": "HD-G01", "category": "G", "severity": "P0", "impl": "g01_channel_sync_aligned",
      "title": "Channel-sync: already aligned", "input": "aligned multichannel fixture", "backend": "nvenc",
-     "expected": "untouched; transparent mode byte-identical to the source",
+     "expected": "untouched; remux rebuilds the container, audio payload byte-identical to the source",
      "verification": "channel-sync decision output + hash", "automation": "auto"},
     {"id": "HD-G02", "category": "G", "severity": "P0", "impl": "g02_channel_sync_delay",
      "title": "Channel-sync: fixed delay correction", "input": "delayed fixture", "backend": "nvenc",

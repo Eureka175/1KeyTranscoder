@@ -1,0 +1,51 @@
+{
+  "change": "skip alternate-reference remeasure when a primary non-constant target already commits the file to long-take fallback",
+  "baseline_C1305_channel_sync_wall_s": 174.5,
+  "optimized_C1305": {
+    "channel_sync_wall_s": 92.588,
+    "gpu_active_s": 8.108,
+    "gpu_active_ratio": 0.0876,
+    "stages": {
+      "decode_health": 13.817351,
+      "window_measure": 29.762996,
+      "stereo_bind": 26.610447,
+      "anchor_estimation": 35.48923,
+      "decide_CH2": 0.035507,
+      "decide_CH3": 0.022537,
+      "decide_CH4": 0.020466,
+      "quality_decisions": 0.07891,
+      "decision_fix_recheck": 4e-06,
+      "residual_measure": 19.138427,
+      "long_take": 35.366123,
+      "audio_output": 5.561423
+    },
+    "output_sha256": "281adbd0afb78b7fd10535f4d449203b3fdbf50371c1336fd146b1283d03de87",
+    "bytes": 53451042261
+  },
+  "optimized_C1306": {
+    "channel_sync_wall_s": 82.413,
+    "gpu_active_s": 8.165,
+    "gpu_active_ratio": 0.0991,
+    "stages": {
+      "decode_health": 14.130919,
+      "window_measure": 37.356733,
+      "stereo_bind": 26.031857,
+      "anchor_estimation": 33.221975,
+      "decide_CH2": 0.030449,
+      "decide_CH3": 0.017364,
+      "decide_CH4": 0.017944,
+      "quality_decisions": 0.066047,
+      "decision_fix_recheck": 3e-06,
+      "residual_measure": 16.761644,
+      "long_take": 28.498456,
+      "audio_output": 4.092306
+    },
+    "output_sha256": "1dd49c45ee4706371f3a03fceaca41e16c008c1b5aa1d0a7dfe555a8b3b82dee",
+    "bytes": 46306190276
+  },
+  "parity": "C1305/C1306 full output SHA256 identical to pre-optimization accepted runs",
+  "tests": {
+    "unit": "1155 PASS / 2 FAIL (env)",
+    "audio_sync_p4_tv": "381/381 PASS"
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "experiment": "long-take in-place pass-1 apply workers 4 -> 8 (KTS_APPLY_WORKERS default when unit pipeline on)",
+  "result": "ACCEPTED: output SHA unchanged; lt_apply1 reduced",
+  "C1305": {
+    "default_workers4": {
+      "lt_apply1_s": 9.355,
+      "wall_s": 97.18
+    },
+    "workers8": {
+      "lt_apply1_s": 7.22,
+      "wall_s": 98.004,
+      "sha": "281adbd0afb78b7fd10535f4d449203b3fdbf50371c1336fd146b1283d03de87"
+    }
+  },
+  "C1306": {
+    "workers8": {
+      "lt_apply1_s": 5.643,
+      "wall_s": 79.535,
+      "sha": "1dd49c45ee4706371f3a03fceaca41e16c008c1b5aa1d0a7dfe555a8b3b82dee"
+    }
+  },
+  "conclusion": "Independent disjoint chunks; exact parity; default 8 when GPU unit pipeline is on, env override retained.",
+  "workers16": {
+    "C1305": {
+      "lt_apply1_s": 5.943,
+      "wall_s": 91.71,
+      "sha": "281adbd0afb78b7fd10535f4d449203b3fdbf50371c1336fd146b1283d03de87"
+    },
+    "C1306": {
+      "lt_apply1_s": 5.119,
+      "wall_s": 78.692,
+      "sha": "1dd49c45ee4706371f3a03fceaca41e16c008c1b5aa1d0a7dfe555a8b3b82dee"
+    }
+  },
+  "decision": "default KTS_APPLY_WORKERS=16 when GPU unit pipeline is on (clamped to cpu_count/starts), env override retained"
+}

@@ -3,57 +3,62 @@ chcp 65001 >nul
 cd /d "%~dp0"
 
 rem ============================================================
-rem  1KeyTranscoder watchfolder launcher
-rem  Drop video files into the INPUT folder; they are processed
-rem  automatically. Ctrl+C stops the loop.
-rem  (edit the variables below to change behaviour)
+rem  1KeyTranscoder watchfolder launcher (unattended drop folder)
+rem
+rem  Drop video files into watch_input\ ; the watcher waits until
+rem  each file is stable, then encodes it with 1kt.py and moves the
+rem  source to watch_processed\ (or watch_failed\ on failure).
+rem
+rem  ALL settings now live in one external JSON config:
+rem      configs\watchfolder.json
+rem  (input/output, encoder/preset, mode encode|remux, poll interval,
+rem   settle seconds, processed/failed dirs, extra 1kt args, ...)
+rem  See docs\watchfolder.md for the schema and defaults.
+rem
+rem  Relative paths inside the config are resolved against the config
+rem  file's own directory (configs\), so '..' means the repo root.
+rem
+rem  Ctrl+C stops the loop; a running 1kt child is stopped with it and
+rem  files that were not finished stay in INPUT for the next run.
+rem
+rem  You can pass watchfolder.py options through this launcher, e.g.
+rem      start.bat --once
+rem      start.bat --once --dry-run
 rem ============================================================
-set "INPUT=F:\1KeyTranscoder\watch_input"
-set "OUTPUT=F:\1KeyTranscoder\watch_output"
-set "ENCODER=nvenc"
-set "PRESET=hq"
-set "CHECK=basic"
-set "JOBS=1"
-set "INTERVAL=60"
+set "CONFIG=configs\watchfolder.json"
 
-rem ---- 声道延时对齐 (v0.8.7) ----
-rem  这条启动链以前从不转发 --channel-sync, 所以经由它产出的成品**从来没有
-rem  做过对齐**: 实测归档盘 751 个成品的抽样件仍带 19.5~20.8 ms 通道偏移,
-rem  且与源素材逐采样相同。下面两个变量现在默认开启, 把这一项接进批处理。
-rem    SYNC=1    -> --channel-sync (4 声道恒定延时对齐, 纯整数样本移位)
-rem    GROUPS=1  -> --channel-sync-groups (分组锚点; 只在"一支片子里有两支
-rem                 互不相干的麦克风"时才多修几条轨, 其它情况行为不变)
-rem    ACCURATE=1 -> --channel-sync-accurate (精确模式: 小偏移也尝试修, 但
-rem                 每一级都由施加后的独立复检残差验收, 1 样本做不到退 2
-rem                 样本, 再做不到退回常规 5 样本并告警)
-rem  想关掉(例如先跑一遍对照组): 把 SYNC 改成 0。SYNC=0 是**总开关**: 即使
-rem  GROUPS/ACCURATE 还是 1 也不会传任何对齐参数 (否则"关掉"只关掉一半,
-rem  而日志里看不出区别)。分组与精确模式只在 SYNC=1 时才跟随各自变量。
-set "SYNC=1"
-set "GROUPS=1"
-set "ACCURATE=0"
+if not exist "%CONFIG%" (
+    echo.
+    echo [ERROR] watchfolder config not found:
+    echo         %~dp0%CONFIG%
+    echo.
+    echo Create it from documentation in docs\watchfolder.md
+    echo Required fields: "input" and "output"; every other field has
+    echo a default value.
+    echo.
+    pause
+    exit /b 2
+)
 
-set "SYNCARGS="
-if "%SYNC%"=="1" set "SYNCARGS=%SYNCARGS% --channel-sync"
-if "%SYNC%"=="1" if "%GROUPS%"=="1" set "SYNCARGS=%SYNCARGS% --channel-sync-groups"
-if "%SYNC%"=="1" if "%ACCURATE%"=="1" set "SYNCARGS=%SYNCARGS% --channel-sync-accurate"
-
-if not exist "%INPUT%" mkdir "%INPUT%"
-if not exist "%OUTPUT%" mkdir "%OUTPUT%"
+rem The sample config points at these two folders (siblings of the
+rem config's parent = repo root). They are created if missing; the
+rem processed/failed/staging/state/log paths are created on demand.
+if not exist "watch_input"  mkdir "watch_input"
+if not exist "watch_output" mkdir "watch_output"
 
 echo ============================================================
 echo   1KeyTranscoder watchfolder
-echo   Encoder: %ENCODER%   Preset: %PRESET%
-echo   Check  : %CHECK%    Jobs: %JOBS%
-echo   Input : %INPUT%
-echo   Output: %OUTPUT%
-echo   Poll  : every %INTERVAL% seconds
-echo   Sync  : SYNC=%SYNC% GROUPS=%GROUPS% ACCURATE=%ACCURATE%  (args:%SYNCARGS%)
+echo   Config : %CONFIG%
+echo   Input  : %~dp0watch_input
+echo   Output : %~dp0watch_output
+echo   Ctrl+C stops the loop.
 echo ============================================================
 echo.
 
-python watchfolder.py --input "%INPUT%" --output "%OUTPUT%" --encoder %ENCODER% --preset %PRESET% --check %CHECK% --jobs %JOBS% --interval %INTERVAL%%SYNCARGS%
+python scripts\watchfolder.py --config "%CONFIG%" %*
 
+set "RC=%ERRORLEVEL%"
 echo.
-echo watchfolder exited (rc=%ERRORLEVEL%)
+echo watchfolder exited (rc=%RC%)
 pause
+exit /b %RC%

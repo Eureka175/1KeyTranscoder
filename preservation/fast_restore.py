@@ -51,6 +51,7 @@ from . import isobmf
 from .sony import PreservationBundle
 
 __all__ = ["fast_restore_from_stage", "fast_restore_inplace",
+           "patch_audio_entries_flat",
            "FAST_RESTORE_MIN_BYTES", "verify_fast_restore_structure"]
 
 #: Files at least this large use the fast path automatically.  Below it the
@@ -388,21 +389,35 @@ def fast_restore_from_stage(
     bundle_dir: Path,
     dst: Path,
     log: Callable[[str], None] = print,
+    ftyp_from_source: bool = True,
 ) -> dict[str, Any]:
     """One-pass byte-level container restore of `stage` using `source` metadata.
 
     The stage must already contain the target tracks (video + fixed audio +
     rtmd/meta track) in source order; it is the output of ``gpac.mux_new``.
     Returns a JSON-able report.
+
+    ``ftyp_from_source=False`` keeps the **stage's own** ftyp instead of the
+    source ftyp.  This is required by the AV1 preservation path: an AV1
+    encode is not XAVC, so restoring the source XAVC brand would produce a
+    non-compliant file (the old multi-pass path solved this with an explicit
+    ``-brand av01`` pass).  Everything else (root uuid / file-level meta /
+    tref / audio sample entries) is still restored from the source.
     """
     source = Path(source)
     stage = Path(stage)
     dst = Path(dst)
     stage_roots = isobmf.root_boxes(stage)
     src_roots = {b.type: b for b in isobmf.root_boxes(source)}
-    if "ftyp" not in src_roots:
-        raise RuntimeError("source has no ftyp")
-    ftyp_src = _read_box(source, src_roots["ftyp"])
+    if ftyp_from_source:
+        if "ftyp" not in src_roots:
+            raise RuntimeError("source has no ftyp")
+        ftyp_out = _read_box(source, src_roots["ftyp"])
+    else:
+        stage_ftyp = next((b for b in stage_roots if b.type == "ftyp"), None)
+        if stage_ftyp is None:
+            raise RuntimeError("stage has no ftyp")
+        ftyp_out = _read_box(stage, stage_ftyp)
     meta_src = (_read_box(source, src_roots["meta"])
                 if "meta" in src_roots else b"")
     root_uuids = [_read_box(source, b) for b in isobmf.root_boxes(source)
@@ -461,7 +476,7 @@ def fast_restore_from_stage(
     entry_descs = moov_stats["audio_entries"]
 
     # ---- dynamic layout: new mdat starts right after ftyp + root uuids
-    new_prefix = len(ftyp_src) + sum(len(b) for b in root_uuids)
+    new_prefix = len(ftyp_out) + sum(len(b) for b in root_uuids)
     old_prefix = int(mdat.start)
     delta = new_prefix - old_prefix
     moov = bytearray(new_moov_bytes)
@@ -483,8 +498,8 @@ def fast_restore_from_stage(
         dst.unlink()
     written = 0
     with stage.open("rb") as fh, dst.open("wb") as out:
-        out.write(ftyp_src)
-        written += len(ftyp_src)
+        out.write(ftyp_out)
+        written += len(ftyp_out)
         for blob in root_uuids:
             out.write(blob)
             written += len(blob)
@@ -527,7 +542,8 @@ def fast_restore_from_stage(
         "stage": str(stage),
         "dst": str(dst),
         "bytes_written": written,
-        "ftyp_bytes": len(ftyp_src),
+        "ftyp_bytes": len(ftyp_out),
+        "ftyp_from_source": bool(ftyp_from_source),
         "root_uuids": [len(b) for b in root_uuids],
         "meta_bytes": len(meta_src),
         "mdat": {"old_start": old_prefix, "new_start": new_mdat_start,
@@ -545,10 +561,70 @@ def fast_restore_from_stage(
         "track_ids": {"source": src_ids, "stage": dst_ids},
     }
     log(f"fast-restore: one-pass rebuild {dst.stat().st_size / 2**30:.2f} GiB"
-        f" (ftyp {len(ftyp_src)} B, mdat {delta:+d}, uuid +{inserted_uuid}"
+        f" (ftyp {len(ftyp_out)} B, mdat {delta:+d}, uuid +{inserted_uuid}"
         f"/{inserted_moov_uuid}, tref {inserted_tref}, "
         f"audio entries {len(entry_descs)}, chunks {checked} checked)")
     return report
+
+
+def patch_audio_entries_flat(
+    source: Path, path: Path, log: Callable[[str], None] = print,
+) -> dict[str, Any]:
+    """Replace audio sample entries with the source bytes on a flat MP4.
+
+    Unlike :func:`fast_restore_inplace` this only rewrites ``stsd`` entries —
+    no ftyp / uuid / file-level meta is touched.  It exists for the two
+    branches that intentionally produce a metadata-free container
+    (``--remux --no-metadata`` and the generic remux branch): the fixed audio
+    tracks come from ffmpeg ``.mov`` intermediates carrying QuickTime
+    ``in24`` entries, and GPAC translates them into self-contradictory MP4
+    ``ipcm`` entries (``samplesize=16`` while the payload is 24-bit).  ffmpeg
+    decodes correctly, but Premiere/VLC read the declared 16-bit width and
+    play white noise.  Source entries are the only trustworthy bytes.
+
+    Requires flat storage (``moov`` after ``mdat``), which is how both
+    branches mux their output; rewriting the entry list changes only the moov
+    size, and everything before the moov (mdat and its chunk offsets) stays
+    put.  Returns a JSON-able report.
+    """
+    from .sample_entry import read_audio_entries
+
+    source = Path(source)
+    path = Path(path)
+    roots = isobmf.root_boxes(path)
+    mdat = next((b for b in roots if b.type == "mdat"), None)
+    moov_box = next((b for b in roots if b.type == "moov"), None)
+    if mdat is None or moov_box is None:
+        raise RuntimeError("audio-entry patch: stage lacks mdat/moov")
+    if int(moov_box.start) < int(mdat.end):
+        raise RuntimeError(
+            "audio-entry patch: flat layout required (moov after mdat)")
+    src_entries = [e["bytes"] for e in read_audio_entries(source)]
+    if not src_entries:
+        return {"patched": 0, "audio_entries": [], "reason": "no source audio"}
+    stage_moov = _read_box(path, moov_box)
+    new_moov, stats = _build_restored_moov(
+        stage_moov, moov_uuid=b"", trak_uuid={}, tref_bytes=None,
+        src_entries=src_entries)
+    if new_moov == stage_moov:
+        return {"patched": 0, "audio_entries": [],
+                "reason": "entries already match source"}
+    with path.open("r+b") as fh:
+        fh.seek(int(moov_box.start))
+        fh.write(new_moov)
+        fh.truncate(int(moov_box.start) + len(new_moov))
+    checked = _check_offsets(new_moov, int(mdat.start), int(mdat.end))
+    descs = list(stats.get("audio_entries") or [])
+    log(
+        f"fast-restore: audio sample entries patched from source "
+        f"({len(descs)} track(s), chunks {checked} checked)")
+    return {
+        "patched": len(descs),
+        "audio_entries": descs,
+        "chunk_offsets_checked": checked,
+        "moov_old": int(moov_box.size),
+        "moov_new": len(new_moov),
+    }
 
 
 def fast_restore_inplace(
@@ -558,6 +634,7 @@ def fast_restore_inplace(
     bundle: PreservationBundle,
     bundle_dir: Path,
     log: Callable[[str], None] = print,
+    ftyp_from_source: bool = True,
 ) -> dict[str, Any]:
     """Restore container metadata **in place** on a GPAC flat mux output.
 
@@ -583,9 +660,18 @@ def fast_restore_inplace(
     path = Path(path)
     path_roots = isobmf.root_boxes(path)
     src_roots = {b.type: b for b in isobmf.root_boxes(source)}
-    if "ftyp" not in src_roots:
-        raise RuntimeError("in-place restore not applicable: source has no ftyp")
-    ftyp_src = _read_box(source, src_roots["ftyp"])
+    ftyp_box = next((b for b in path_roots if b.type == "ftyp"), None)
+    if ftyp_box is None:
+        raise RuntimeError("in-place restore not applicable: stage has no ftyp")
+    if ftyp_from_source:
+        if "ftyp" not in src_roots:
+            raise RuntimeError(
+                "in-place restore not applicable: source has no ftyp")
+        ftyp_src = _read_box(source, src_roots["ftyp"])
+        ftyp_out = ftyp_src
+    else:
+        ftyp_src = b""
+        ftyp_out = _read_box(path, ftyp_box)
     meta_src = (_read_box(source, src_roots["meta"])
                 if "meta" in src_roots else b"")
     root_uuids = [_read_box(source, b) for b in isobmf.root_boxes(source)
@@ -605,20 +691,21 @@ def fast_restore_inplace(
 
     src_entries = [e["bytes"] for e in read_audio_entries(source)]
 
-    ftyp_box = next((b for b in path_roots if b.type == "ftyp"), None)
     mdat = next((b for b in path_roots if b.type == "mdat"), None)
     moov_box = next((b for b in path_roots if b.type == "moov"), None)
-    if ftyp_box is None or mdat is None or moov_box is None:
+    if mdat is None or moov_box is None:
         raise RuntimeError("in-place restore not applicable: "
-                           "stage lacks ftyp/mdat/moov")
-    if ftyp_box.size != len(ftyp_src):
+                           "stage lacks mdat/moov")
+    if ftyp_from_source and ftyp_box.size != len(ftyp_src):
         raise RuntimeError(
             "in-place restore not applicable: stage ftyp size "
             f"{ftyp_box.size} != source ftyp size {len(ftyp_src)}")
-    if int(mdat.start) != len(ftyp_src):
+    expected_start = (len(ftyp_src) if ftyp_from_source
+                      else int(ftyp_box.size))
+    if int(mdat.start) != expected_start:
         raise RuntimeError(
             "in-place restore not applicable: mdat starts at "
-            f"{int(mdat.start)}, expected {len(ftyp_src)} (flat layout)")
+            f"{int(mdat.start)}, expected {expected_start} (flat layout)")
     if int(moov_box.start) < int(mdat.end):
         raise RuntimeError("in-place restore not applicable: "
                            "moov overlaps mdat (not flat storage)")
@@ -661,8 +748,9 @@ def fast_restore_inplace(
         len(b) for b in appended)
     old_size = path.stat().st_size
     with path.open("r+b") as fh:
-        fh.seek(0)
-        fh.write(ftyp_src)                    # identical size, no shift
+        if ftyp_from_source:
+            fh.seek(0)
+            fh.write(ftyp_out)                # identical size, no shift
         fh.seek(int(moov_box.start))
         fh.write(new_moov_bytes)
         pos = int(moov_box.start) + len(new_moov_bytes)
@@ -671,8 +759,8 @@ def fast_restore_inplace(
             fh.write(blob)
             pos += len(blob)
         fh.truncate(pos)
-    rewritten = len(ftyp_src) + len(new_moov_bytes) + sum(
-        len(b) for b in appended)
+    rewritten = ((len(ftyp_out) if ftyp_from_source else 0)
+                 + len(new_moov_bytes) + sum(len(b) for b in appended))
 
     flags = isobmf.normalize_track_flags(path)
     report = {
@@ -684,7 +772,8 @@ def fast_restore_inplace(
         "bytes_untouched_mdat": int(mdat.size),
         "file_size_old": old_size,
         "file_size_new": final_pos,
-        "ftyp_bytes": len(ftyp_src),
+        "ftyp_bytes": len(ftyp_out),
+        "ftyp_from_source": bool(ftyp_from_source),
         "root_uuids": [len(b) for b in root_uuids],
         "meta_bytes": len(meta_src),
         "mdat": {"start": int(mdat.start), "size": int(mdat.size),
@@ -703,14 +792,16 @@ def fast_restore_inplace(
         "track_ids": {"source": src_ids, "stage": dst_ids},
     }
     log(f"fast-restore: in-place {path.stat().st_size / 2**30:.2f} GiB "
-        f"(ftyp {len(ftyp_src)} B, mdat untouched {int(mdat.size) / 2**30:.2f}"
+        f"(ftyp {len(ftyp_out)} B, mdat untouched {int(mdat.size) / 2**30:.2f}"
         f" GiB, moov {int(moov_box.size)} -> {len(new_moov_bytes)} B, "
         f"appended {sum(len(b) for b in appended)} B, "
         f"chunks {checked} checked)")
     return report
 
 
-def verify_fast_restore_structure(source: Path, dst: Path) -> dict[str, Any]:
+def verify_fast_restore_structure(
+    source: Path, dst: Path, *, ftyp_from_source: bool = True,
+) -> dict[str, Any]:
     """Cheap structural verification of a fast-restored file against source.
 
     Compares moov-level facts only (no video payload read): ftyp, uuid
@@ -731,10 +822,12 @@ def verify_fast_restore_structure(source: Path, dst: Path) -> dict[str, Any]:
     for name in ("ftyp", "moov"):
         if name not in dst_roots:
             problem(f"missing {name}")
-    if "ftyp" in src_roots and "ftyp" in dst_roots:
+    if ftyp_from_source and "ftyp" in src_roots and "ftyp" in dst_roots:
         if _read_box(source, src_roots["ftyp"]) != _read_box(
                 dst, dst_roots["ftyp"]):
             problem("ftyp differs")
+    elif not ftyp_from_source and "ftyp" not in dst_roots:
+        problem("missing stage ftyp")
     if "meta" in src_roots:
         if "meta" not in dst_roots:
             problem("file-level meta missing")

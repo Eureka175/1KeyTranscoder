@@ -1,0 +1,10 @@
+{
+  "stem": "C1306",
+  "check": "basic",
+  "runs": 2,
+  "sha256": "1dd49c45ee4706371f3a03fceaca41e16c008c1b5aa1d0a7dfe555a8b3b82dee",
+  "sha256_run2": "1dd49c45ee4706371f3a03fceaca41e16c008c1b5aa1d0a7dfe555a8b3b82dee",
+  "deterministic": true,
+  "bytes": 46306190276,
+  "verify_run1": "21/21 PASS"
+}

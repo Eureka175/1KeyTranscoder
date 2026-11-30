@@ -1,0 +1,41 @@
+{
+  "v3_step": "isolated GPU anchor frame-estimator parity/performance probe",
+  "files": {
+    "c1305_10min_fp32": {
+      "delay_bad": 0,
+      "conf_bad": 5195,
+      "max_conf_diff": 1.4434454749245873e-06,
+      "cpu_s": 5.066,
+      "gpu_s": 3.213,
+      "parity": false
+    },
+    "c1305_10min_fp64": {
+      "delay_bad": 0,
+      "conf_bad": 0,
+      "max_conf_diff": 2.1094237467877974e-15,
+      "cpu_s": 4.4,
+      "gpu_s": 4.952,
+      "parity": true
+    },
+    "c1305_full_fp32": {
+      "n_frames": 48072,
+      "delay_bad": 0,
+      "conf_bad": 40539,
+      "max_conf_diff": 1.4434454749245873e-06,
+      "cpu_workers": 12,
+      "cpu_s": 7.273,
+      "gpu_s": 19.172,
+      "parity": false
+    },
+    "c1305_full_fp32_fast_peak": {
+      "cpu_s": 7.496,
+      "gpu_s": 11.716,
+      "delay_bad": 0,
+      "conf_bad": 47412,
+      "max_conf_diff": 0.497,
+      "parity": false
+    }
+  },
+  "conclusion": "GPU surface + exact CPU peak preserves integer delays, but fp32 confidence differs slightly; fp64 single-pair parity passes but is slower (4.95 vs 4.40 s on 10 min). Full C1305 GPU pair is 19.17 s vs CPU12 7.27 s, so direct anchor GPU offload is not wall-viable. Need CPU/GPU overlap/hybrid or different target. Fast-peak GPU is still 11.72 s/pair vs CPU12 7.50 s and changes confidence heavily; not viable.",
+  "next": "Pivot v3-C to window/residual host/stream optimization; anchor GPU only as isolated parity harness."
+}

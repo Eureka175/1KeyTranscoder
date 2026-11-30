@@ -1,0 +1,41 @@
+{
+  "fix": "serialize measure_residual_curve across long-take unit workers when KTS_GPU_RESIDUAL_REFINE is enabled (_RESIDUAL_GPU_LOCK)",
+  "root_cause_hypothesis": "two unit workers issuing RefineBatchEngine residual work concurrently made a rare C1305 anchor/residual choice nondeterministic",
+  "results": {
+    "C1305": {
+      "runs": 5,
+      "parity": "5/5 expected",
+      "wall_s": [
+        71.818,
+        85.908,
+        73.472,
+        72.539,
+        79.608
+      ],
+      "residual_s": [
+        15.089,
+        17.848,
+        13.346,
+        13.054,
+        16.741
+      ]
+    },
+    "C1306": {
+      "runs": 4,
+      "parity": "4/4 expected",
+      "wall_s": [
+        66.364,
+        64.445,
+        68.592,
+        60.532
+      ],
+      "residual_s": [
+        13.896,
+        11.838,
+        13.722,
+        12.683
+      ]
+    }
+  },
+  "default": "KTS_GPU_RESIDUAL_REFINE=1 after lock"
+}

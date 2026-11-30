@@ -16,7 +16,7 @@ HEVC 的 Main / Main 10 profile 只定义 4:2:0 色度采样。**4:2:2 与 4:4:4
 | 同上 | QSV 政策转 4:2:0 | `hvc1, profile=Main 10, yuv420p10le` |
 | 4:2:0 源（XAVC-HS 等） | 两端一致 | `hvc1, profile=Main 10, yuv420p10le` |
 
-实现细节：`nvenc.json` 声明 `profile: main10`；当命令带
+实现细节：`configs/nvenc.json` 声明 `profile: main10`；当命令带
 `--output-csp yuv422` 时 NVENC 自动把 main10 提升为 Rext（实测确认，
 无报错）。`--experimental-multihw` 的静态路由把 4:2:2 源固定发给
 NVENC，QSV 机器（无 NVENC）则按政策转 4:2:0 并在日志中显式 WARNING。

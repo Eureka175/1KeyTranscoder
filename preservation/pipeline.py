@@ -215,11 +215,13 @@ def run_sony_pipeline(
     # 3. audio: container-level per-track copy from source at mux time
     CopyAudioBackend().note(source, work_dir / "audio")
 
-    # 4. GPAC reconstruction: ONE -new command carries the encoded
-    # video, every source audio track, and every metadata track as
-    # native ISOBMFF track copies (exact source timing, no NHML).
-    stage = work_dir / "final" / "stage.mov"
-    stage.parent.mkdir(parents=True, exist_ok=True)
+    # 4. Sony container rebuild — v0.9.24: fast_restore only.
+    #    GPAC writes the target file once (flat; brand chosen so the stage
+    #    ftyp is the same size as the source's), then fast_restore patches
+    #    ftyp/moov/uuid/file-meta/audio sample entries in place.  The old
+    #    -new/-ref/-flat/-brand/uuid multi-pass chain is deprecated and no
+    #    longer used by any production path.
+    final.parent.mkdir(parents=True, exist_ok=True)
     # P2: audio channel-sync may still be running in a worker thread; resolve
     # it lazily here, immediately before the final mux (video is already done).
     if audio_sources_getter is not None and audio_sources is None:
@@ -241,87 +243,59 @@ def run_sony_pipeline(
                 adds.append(f"{source}#{at.track_id}")
     for track in bundle.tracks:
         adds.append(f"{source}#{track.track_id}")
-    step("muxing video+audio+metadata tracks with MP4Box (native copy)...")
-    gpac.mux_new(stage, adds)
 
-    step("verifying copied tracks / tref / nrtm meta...")
-    sony.reconstruct(bundle, bundle_dir, stage)
+    from preservation.transparent_restore import restore_sony_container
 
-    # flatten, then brands — each its OWN invocation. GPAC's -flat
-    # resets the movie timescale to the first track's media timescale
-    # (A7M4: 90000 -> 30000) even with -timescale threaded, and -brand
-    # is the pass that restores it; a combined -flat -brand does not
-    # apply the threaded -timescale either. moov must sit after mdat
-    # before byte-level uuid insertion.
-    gpac.flatten(stage)
     if codec == "av1":
-        # AV1 不在 XAVC 规范内 (XAVC 仅定义 H.264/HEVC): 保留管线照常
-        # 携带 rtmd/nrtm/uuid 元数据, 但按策略不打 XAVC tag — 否则会
-        # 产出伪标准文件。仍需一次 -brand 通行以恢复 movie timescale
-        # (GPAC -flat 会把它重置为首轨媒体时基, -brand 通行携带
-        # 线程化 -timescale 恢复它); 用 AV1 品牌 av01 替代 XAVC。
+        # AV1 不在 XAVC 规范内 (XAVC 仅定义 H.264/HEVC): 元数据照常恢复,
+        # 但 stage 保留 av01 ftyp —— 把源 XAVC brand 写回 AV1 成品会产出
+        # 伪标准文件。fast_restore 的 ftyp_from_source=False 保留 stage ftyp。
         step(
             "codec=av1: XAVC brand NOT restored (AV1 not in XAVC spec); "
             "branding av01 instead (rtmd/nrtm/uuid metadata preserved)"
         )
-        gpac.set_brand(
-            stage,
-            "av01",
-            ["isom", "iso2", "mp41"],
-            remove=["qt  "],
+        restored = restore_sony_container(
+            source=source, adds=adds, dst=final, work_dir=work_dir,
+            gpac=gpac, log=step, bundle=bundle, bundle_dir=bundle_dir,
+            ftyp_from_source=False, brand="av01",
+            add_brands=("isom", "iso2", "mp41"),
         )
-    elif bundle.major_brand:
-        compat = [
-            b for b in bundle.compatible_brands
-            if b and b != bundle.major_brand
-        ]
-        major = bundle.major_brand
-        if bundle.brand_minor_version:
-            major += f":{bundle.brand_minor_version}"
-        gpac.set_brand(
-            stage,
-            major,
-            compat,
-            remove=[
-                b for b in ("qt  ", "isom", "iso2")
-                if b not in compat and b != bundle.major_brand
-            ],
+    else:
+        step(
+            "muxing video+audio+metadata tracks + one-pass fast container "
+            "restore (in-place, copy fallback)..."
         )
+        restored = restore_sony_container(
+            source=source, adds=adds, dst=final, work_dir=work_dir,
+            gpac=gpac, log=step, bundle=bundle, bundle_dir=bundle_dir,
+        )
+    if restored is None:
+        step(
+            "WARNING: source carries no Sony container metadata — plain mux, "
+            "nothing to restore"
+        )
+        if codec == "av1":
+            gpac.mux_new(
+                final, adds, flat=True, brand="av01",
+                add_brands=("isom", "iso2", "mp41"),
+            )
+        else:
+            gpac.mux_new(final, adds, flat=True)
 
-    # 5. uuid byte patch. GPAC 26.02 cannot create vendor uuid boxes
-    # (mp4box -hx uuid / gpac -hx uuid return nothing), so verbatim
-    # uuid bytes are re-inserted by the narrow isobmf patch. GPAC
-    # already carries some track-level uuid boxes over when importing
-    # from the source, so insert only what's actually missing.
-    step("inserting uuid boxes (ISO-BMFF patch)...")
-    existing = {
-        (ctx, isobmf.sha256_bytes(raw))
-        for ctx, _, raw in isobmf.extract_uuid_boxes(stage)
-    }
-    inserts = [
-        (ctx, data)
-        for ctx, data in sony.uuid_inserts(bundle, bundle_dir)
-        if (ctx, isobmf.sha256_bytes(data)) not in existing
-    ]
-    skipped = len(bundle.boxes) - len(inserts)
-    if skipped:
-        step(f"  {skipped} uuid box(es) already carried over by GPAC")
-    isobmf.insert_uuid_boxes(stage, final, inserts)
-
-    # 5b. byte-level duration repair for intermediates whose movie
-    # timescale is 1000: rigaya's mp4 muxer and FFmpeg's MOV muxer both
-    # write mvhd at timescale 1000 with millisecond-quantized edit lists.
-    # GPAC's -add import therefore truncates every track duration by up to
-    # 0.5 ms (585585 -> 585540 @90000 on A7M4; 450450 -> 450420 @60000 on
-    # 59.94 fps XAVC) and can mangle the imported video mdhd. Re-derive
-    # each track's presentation duration from the exact stts table, then
-    # the movie duration. Pure 4/8-byte in-place patches; a no-op when
-    # values are already exact.
+    # 5b. byte-level duration repair for intermediates whose movie timescale
+    # is 1000: rigaya's mp4 muxer and FFmpeg's MOV muxer both write mvhd at
+    # timescale 1000 with millisecond-quantized edit lists.  GPAC's -add
+    # import therefore truncates every track duration by up to 0.5 ms
+    # (585585 -> 585540 @90000 on A7M4; 450450 -> 450420 @60000 on 59.94 fps
+    # XAVC) and can mangle the imported video mdhd.  Re-derive each track's
+    # presentation duration from the exact stts table, then the movie
+    # duration.  Pure 4/8-byte in-place patches; a no-op when already exact.
+    # This must run AFTER fast_restore wrote the final container (fast restore
+    # intentionally does not guess durations).
     if fix_hw_timing:
-        step("repairing durations from stts (millisecond-quantized intermediate)...")
-        # GPAC may normalize the encoded video track to a different media
-        # timescale (AVC 50000 -> 5000).  Restore the source timescale first;
-        # the duration patch below then works in the restored track units.
+        step(
+            "repairing durations from stts (millisecond-quantized "
+            "intermediate)...")
         if bundle.video_timescale > 0:
             for desc in isobmf.patch_track_timescale(
                 final, bundle.video_timescale
@@ -335,28 +309,16 @@ def run_sony_pipeline(
         if mvhd_desc:
             step(f"  {mvhd_desc}")
 
-    # 5c. meta item_type byte patch. GPAC's -add-item writes item_type
-    # 'mime' for re-added meta items; Sony sources carry 00000000 (their
-    # infe is v0). validate.compare would otherwise report
-    # nrtm.lens_profile.item_type MODIFIED.
-    if bundle.nrtm and bundle.nrtm.item_id > 0:
-        target = _item_type_bytes(bundle.nrtm.item_type)
-        if target is None:
-            step(
-                "WARNING: unrecognized source item_type "
-                f"{bundle.nrtm.item_type!r}; item_type patch skipped"
-            )
-        else:
-            try:
-                desc = isobmf.patch_meta_item_type(
-                    final, bundle.nrtm.item_id, target
-                )
-                if desc:
-                    step(f"  {desc}")
-                else:
-                    step("  meta item_type already exact")
-            except RuntimeError as exc:
-                step(f"WARNING: meta item_type patch skipped: {exc}")
+    # 5c. Deterministic container times: GPAC writes the current wall clock
+    # into mvhd/tkhd/mdhd; copy the source's times so an identical encode/
+    # remux run produces a byte-identical container (determinism) and the
+    # delivered file keeps the camera's creation time.
+    try:
+        from preservation.creation_times import normalize_creation_times
+
+        normalize_creation_times(source, final, step)
+    except Exception as exc:                       # noqa: BLE001
+        step(f"WARNING: creation-time normalisation skipped: {exc}")
 
     # 5d. AV1 colour-description fidelity. MP4Box stamps its SDR default
     # nclc 1/1/1 (bt709) on an imported AV1 track whose sequence header

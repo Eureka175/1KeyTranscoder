@@ -38,6 +38,12 @@ metadata_forensics/
 # Preservation POC intermediates
 work/
 
+# watchfolder runtime folders (start.bat / configs/watchfolder.json)
+/watch_input/
+/watch_output/
+/watch_processed/
+/watch_failed/
+
 # Release build output (staging tree + archive + manifest)
 dist/
 

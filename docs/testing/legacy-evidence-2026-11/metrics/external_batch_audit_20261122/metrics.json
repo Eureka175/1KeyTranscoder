@@ -1,0 +1,112 @@
+[
+  {
+    "name": "C1727.mp4",
+    "source_gb": 3.18,
+    "output_mb": 167.3,
+    "source_dur": 50.55,
+    "output_dur": 50.56,
+    "source_pix": "yuv420p10le",
+    "output_pix": "yuv420p10le",
+    "issues": []
+  },
+  {
+    "name": "C1728.mp4",
+    "source_gb": 2.14,
+    "output_mb": 149.7,
+    "source_dur": 34.034,
+    "output_dur": 34.048,
+    "source_pix": "yuv420p10le",
+    "output_pix": "yuv420p10le",
+    "issues": []
+  },
+  {
+    "name": "C1729.mp4",
+    "source_gb": 1.73,
+    "output_mb": 125.6,
+    "source_dur": 27.527,
+    "output_dur": 27.541,
+    "source_pix": "yuv420p10le",
+    "output_pix": "yuv420p10le",
+    "issues": []
+  },
+  {
+    "name": "C1730.mp4",
+    "source_gb": 1.7,
+    "output_mb": 114.4,
+    "source_dur": 27.027,
+    "output_dur": 27.029,
+    "source_pix": "yuv420p10le",
+    "output_pix": "yuv420p10le",
+    "issues": []
+  },
+  {
+    "name": "C1731.mp4",
+    "source_gb": 12.64,
+    "output_mb": 796.8,
+    "source_dur": 200.701,
+    "output_dur": 200.704,
+    "source_pix": "yuv420p10le",
+    "output_pix": "yuv420p10le",
+    "issues": []
+  },
+  {
+    "name": "C1732.mp4",
+    "source_gb": 12.83,
+    "output_mb": 1308.9,
+    "source_dur": 203.703,
+    "output_dur": 203.712,
+    "source_pix": "yuv420p10le",
+    "output_pix": "yuv420p10le",
+    "issues": []
+  },
+  {
+    "name": "C1733.mp4",
+    "source_gb": 11.25,
+    "output_mb": 532.9,
+    "source_dur": 178.679,
+    "output_dur": 178.688,
+    "source_pix": "yuv420p10le",
+    "output_pix": "yuv420p10le",
+    "issues": []
+  },
+  {
+    "name": "C1734.mp4",
+    "source_gb": 9.99,
+    "output_mb": 457.9,
+    "source_dur": 162.662,
+    "output_dur": 162.667,
+    "source_pix": "yuv420p10le",
+    "output_pix": "yuv420p10le",
+    "issues": []
+  },
+  {
+    "name": "C1735.mp4",
+    "source_gb": 7.98,
+    "output_mb": 426.5,
+    "source_dur": 130.13,
+    "output_dur": 130.133,
+    "source_pix": "yuv420p10le",
+    "output_pix": "yuv420p10le",
+    "issues": []
+  },
+  {
+    "name": "C1736.mp4",
+    "source_gb": 10.3,
+    "output_mb": 448.5,
+    "source_dur": 163.663,
+    "output_dur": 163.669,
+    "source_pix": "yuv420p10le",
+    "output_pix": "yuv420p10le",
+    "issues": []
+  },
+  {
+    "name": "C1737.mp4",
+    "source_gb": 8.85,
+    "output_mb": 313.4,
+    "source_dur": 142.142,
+    "output_dur": 142.144,
+    "source_pix": "yuv420p10le",
+    "output_pix": "yuv420p10le",
+    "issues": []
+  }
+]

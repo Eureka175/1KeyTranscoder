@@ -42,11 +42,15 @@
    - 报告 `anchor_stream` 与候选回退一致（CH3 空时自动落到 CH4）。
 2. 修正后复测（对输出再跑一次同步）: fixed 轨 → `already_aligned`
    （残差 < `aligned_max_ms`），untouched 轨保持原样。
-3. transparent 模式（`--channel-sync-transparent`）:
+3. 透明重封装（**v0.9.24 起入口为 `--remux --channel-sync`**；旧
+   `--channel-sync-transparent` 已删除）:
    - 视频/非音频流与源一致（ffmpeg `streamhash` MD5）;
    - untouched 轨 f32 逐字节与源一致;
-   - 全部已对齐时输出 SHA256 与源相同;
-   - 文件级失败时输出 = 源文件原样拷贝。
+   - **不再要求“全部已对齐时输出 SHA256 与源相同”**：`--remux` 总是重建
+     容器（去 padding），已对齐素材应断言音频 untouched（解码后逐样本/
+     载荷一致）且容器元数据经 fast restore 完整恢复;
+   - **文件级失败不再回退源文件拷贝**：新语义是容器照常重建、音频原样
+     （报告 status 非 `applied`），只有 remux/校验失败才标记 failed。
 4. 空轨场景（A7M5-02/03/04）: 空轨不得阻止其它健康轨同步; 只有"无任何
    健康 anchor"才允许 `measure_failed / no_valid_anchor`。
 5. 不同物理位置（A7M5-05/06）: 验证系统**不**把结果标成设备 latency;

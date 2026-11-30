@@ -231,7 +231,8 @@ Sony/DJI 保留管线要在缩放后继续保留：
   `--output-res`，直接拒绝，不生成未缩放文件；
 - x265/SVT-AV1 走 FFmpeg 硬件解码缩放（`scale_cuda` / `vpp_qsv`；无硬件解码时
   使用 CPU 缩放）；
-- `--repair`、`--channel-sync-transparent` 明确拒绝缩放；
+- `--repair`、`--remux` 明确拒绝缩放（`--channel-sync-transparent` 已在
+  v0.9.24 删除，其能力并入 `--remux --channel-sync`，同样不编码视频）；
 - 缩放参数贯穿：
   - 经典硬件路径；
   - Sony 保留管线；

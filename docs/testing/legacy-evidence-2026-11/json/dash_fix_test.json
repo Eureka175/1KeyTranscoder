@@ -1,0 +1,35 @@
+{
+ "meta": {},
+ "finished": true,
+ "timestamp": "21:55:05",
+ "rows": [
+  {
+   "source": "A",
+   "name": "A",
+   "preset": "FAST",
+   "backend": "nvenc",
+   "status": "done",
+   "detail": "",
+   "frames": 0,
+   "fps": 0.0,
+   "admitted": 1795269300.8347208,
+   "started": 1795269300.8347208,
+   "elapsed": 1.7,
+   "queue_sec": 0.0
+  },
+  {
+   "source": "B",
+   "name": "B",
+   "preset": "FAST",
+   "backend": "nvenc",
+   "status": "done",
+   "detail": "",
+   "frames": 0,
+   "fps": 0.0,
+   "admitted": 1795269300.8347208,
+   "started": 1795269303.5359054,
+   "elapsed": 0.5,
+   "queue_sec": 2.7
+  }
+ ]
+}

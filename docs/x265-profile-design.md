@@ -16,6 +16,11 @@
 > objective* — not "first experiment, second experiment". Every number quoted in this
 > document is either read from the current configuration or cited to a document in this
 > repository.
+>
+> **v0.9.24 layout note.** The configuration files now live in `configs/`
+> (`configs/x265.json`, `configs/x265_scaling.json`). Every reference to `x265.json` /
+> `x265_scaling.json` **as a file** in this document means the file under `configs/`;
+> profile-name mentions are unchanged.
 
 ---
 
@@ -44,8 +49,8 @@ Where the profiles are defined:
 
 | Artefact | Contents |
 |---|---|
-| `x265.json` | The four base profiles: the parameters each strategy decides. |
-| `x265_scaling.json` | The 4K60 reference configuration, the normalisation rules, and the per-profile × per-source-class dynamic VBV table. |
+| `configs/x265.json` | The four base profiles: the parameters each strategy decides. |
+| `configs/x265_scaling.json` | The 4K60 reference configuration, the normalisation rules, and the per-profile × per-source-class dynamic VBV table. |
 | `core/models.py` | `PRESETS = ("UHQ", "HQ", "SMALL", "FAST")` — the single source of the profile names. |
 | `core/scaling.py` | Resolves a base profile into effective parameters for a specific source (values only; no tuning numbers are hardcoded there). |
 | `encoders/x265.py` | Serialises the resolved parameters (`PARAM_MAP`) and builds the FFmpeg command. It contains no tuning decisions. |

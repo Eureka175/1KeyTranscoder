@@ -1,0 +1,67 @@
+{
+  "status": "PASS",
+  "mode": "generic",
+  "summary": {
+    "frames": 240,
+    "fps": "30/1",
+    "audio_streams": 4,
+    "audio_replaced": true
+  },
+  "structural_success": true,
+  "remux": {
+    "mode": "generic",
+    "kind": "generic",
+    "source_bytes": 7164562,
+    "output_bytes": 7160838,
+    "saved_bytes": 3724,
+    "saved_pct": 0.052,
+    "check_level": "basic",
+    "no_metadata": false,
+    "audio_replaced": true,
+    "sync_status": "applied",
+    "attempt": 1
+  },
+  "channel_sync": {
+    "status": "applied",
+    "detail": "measure -> fix -> verify OK (2/4 fixed)",
+    "anchor_stream": 1,
+    "result_scope": "partial",
+    "file_copied": false,
+    "audio_files": [
+      "audio_0.mov",
+      "audio_1.mov",
+      "audio_2.mov",
+      "audio_3.mov"
+    ],
+    "fixed_files": [
+      "audio_2.mov",
+      "audio_3.mov"
+    ],
+    "channels": [
+      {
+        "stream": 0,
+        "decision": "untouched",
+        "shift_samples": null,
+        "reason": "silent_track"
+      },
+      {
+        "stream": 1,
+        "decision": "anchor",
+        "shift_samples": null,
+        "reason": null
+      },
+      {
+        "stream": 2,
+        "decision": "fixed",
+        "shift_samples": -900,
+        "reason": null
+      },
+      {
+        "stream": 3,
+        "decision": "fixed",
+        "shift_samples": 323,
+        "reason": null
+      }
+    ]
+  }
+}

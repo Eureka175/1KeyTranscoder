@@ -1,0 +1,16 @@
+{
+  "experiment": "resident coarse caches in WindowCCEngine (KTS_GPU_RESIDENT_WINDOWS=1) to avoid H2D window uploads",
+  "result": "INCONCLUSIVE/REJECTED: tiny wall difference, no default change",
+  "on": {
+    "wall_s": 93.568,
+    "window_measure_s": 30.032,
+    "gpu_active_s": 9.872,
+    "sha": "281adbd0afb78b7fd10535f4d449203b3fdbf50371c1336fd146b1283d03de87"
+  },
+  "off_control": {
+    "wall_s": 94.927,
+    "window_measure_s": 30.188,
+    "gpu_active_s": 10.152,
+    "sha": "281adbd0afb78b7fd10535f4d449203b3fdbf50371c1336fd146b1283d03de87"
+  }
+}

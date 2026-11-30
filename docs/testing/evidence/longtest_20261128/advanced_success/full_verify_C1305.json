@@ -1,0 +1,136 @@
+{
+  "stem": "C1305",
+  "source": "F:\\1KeyTranscoder\\work\\longtest_20261128\\gyro_copy\\C1305\\in\\20260919_C1305.MP4",
+  "output": "F:\\1KeyTranscoder\\work\\longtest_20261128\\gyro_copy\\C1305\\out\\20260919_C1305.MP4",
+  "source_bytes": 53489618518,
+  "output_bytes": 53451042261,
+  "saved_bytes": 38576257,
+  "duration_s": 4807.3025,
+  "checks": [
+    {
+      "name": "output exists",
+      "ok": true,
+      "detail": "F:\\1KeyTranscoder\\work\\longtest_20261128\\gyro_copy\\C1305\\out\\20260919_C1305.MP4 53,451,042,261 B"
+    },
+    {
+      "name": "report mode == sony-xavc",
+      "ok": true,
+      "detail": "sony-xavc"
+    },
+    {
+      "name": "audio was replaced (channel-sync applied)",
+      "ok": true,
+      "detail": "True"
+    },
+    {
+      "name": "hard check structural_success",
+      "ok": true,
+      "detail": "{\"PRESERVED\": 45, \"MODIFIED\": 0, \"MISSING\": 0, \"UNKNOWN\": 0}"
+    },
+    {
+      "name": "hard check no MODIFIED/MISSING",
+      "ok": true,
+      "detail": "{\"PRESERVED\": 45, \"MODIFIED\": 0, \"MISSING\": 0, \"UNKNOWN\": 0}"
+    },
+    {
+      "name": "channel_sync status applied",
+      "ok": true,
+      "detail": "applied"
+    },
+    {
+      "name": "channel_sync long_take.path == time_varying",
+      "ok": true,
+      "detail": "{\"path\": \"time_varying\", \"reason\": null, \"trigger\": {\"CH3\": \"non_constant\", \"CH4\": \"non_constant\"}, \"rounds\": 2}"
+    },
+    {
+      "name": "full channel_sync report kept",
+      "ok": true,
+      "detail": "1 file(s)"
+    },
+    {
+      "name": "full report long_take.path == time_varying",
+      "ok": true,
+      "detail": "{\"path\": \"time_varying\", \"trigger\": {\"CH3\": \"non_constant\", \"CH4\": \"non_constant\"}, \"rounds\": 2}"
+    },
+    {
+      "name": "long_take residual evidence present",
+      "ok": true,
+      "detail": "{\"2\": {\"n_blocks\": 177, \"median_abs\": 6.0, \"p90_abs\": 17.0, \"max_abs\": 59.0, \"frac_le5\": 0.4745762711864407, \"used\": true}, \"3\": {\"n_blocks\": 176, \"median_abs\": 13.0, \"p90_abs\": 75.0, \"max_abs\": 96.0, \"frac_le5\": 0.24431818181818182, \"used\": true}}"
+    },
+    {
+      "name": "target 2 residual acceptable (med 6.0 / max 59.0 samples)",
+      "ok": true,
+      "detail": "{\"n_blocks\": 177, \"median_abs\": 6.0, \"p90_abs\": 17.0, \"max_abs\": 59.0, \"frac_le5\": 0.4745762711864407, \"used\": true}"
+    },
+    {
+      "name": "target 3 residual acceptable (med 13.0 / max 96.0 samples)",
+      "ok": true,
+      "detail": "{\"n_blocks\": 176, \"median_abs\": 13.0, \"p90_abs\": 75.0, \"max_abs\": 96.0, \"frac_le5\": 0.24431818181818182, \"used\": true}"
+    },
+    {
+      "name": "fast-restore structural identity",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "ftyp identical",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "audio sample entries consistent (source is consistent)",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "independent compare(advanced) structural_success",
+      "ok": true,
+      "detail": "{\"PRESERVED\": 45, \"MODIFIED\": 0, \"MISSING\": 0, \"UNKNOWN\": 0}"
+    },
+    {
+      "name": "independent compare no MODIFIED/MISSING",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "stream inventory identical",
+      "ok": true,
+      "detail": "src=6 dst=6"
+    },
+    {
+      "name": "duration identical (<= 1 ms)",
+      "ok": true,
+      "detail": "4807.302s vs 4807.302s"
+    },
+    {
+      "name": "video payload streamhash identical",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "rtmd payload streamhash identical",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "long_take_residuals": {
+    "2": {
+      "n_blocks": 177,
+      "median_abs": 6.0,
+      "p90_abs": 17.0,
+      "max_abs": 59.0,
+      "frac_le5": 0.4745762711864407,
+      "used": true
+    },
+    "3": {
+      "n_blocks": 176,
+      "median_abs": 13.0,
+      "p90_abs": 75.0,
+      "max_abs": 96.0,
+      "frac_le5": 0.24431818181818182,
+      "used": true
+    }
+  },
+  "report": "F:\\1KeyTranscoder\\work\\longtest_20261128\\gyro_copy\\C1305\\out\\logs\\remux_reports\\20260919_C1305.json",
+  "output_sha256": "281adbd0afb78b7fd10535f4d449203b3fdbf50371c1336fd146b1283d03de87"
+}

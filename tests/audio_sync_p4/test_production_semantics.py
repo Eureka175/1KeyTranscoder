@@ -691,7 +691,10 @@ def default_path(g: dict) -> None:
     # P4.6 sanctioned a SECOND importer: core/channel_sync.py, the production
     # boundary that opts in. It is listed here explicitly rather than by
     # loosening the predicate, so a third accidental importer still fails.
-    sanctioned = {"audio_sync_tv_exec.py", "channel_sync.py"}
+    # v0.9.24: `core/long_take.py` is the production long-take orchestration
+    # module (default time-varying fallback), imported lazily by channel_sync
+    # 5c; it legitimately imports both the explicit TV stack and its executor.
+    sanctioned = {"audio_sync_tv_exec.py", "channel_sync.py", "long_take.py"}
     importers = sorted(
         p.name for p in core_py.glob("*.py")
         if p.name != "audio_sync_tv.py"
@@ -724,19 +727,36 @@ def default_path(g: dict) -> None:
                           if "audio_sync_tv" in a.name]
         return found
 
+    # v0.9.24: `1kt.py` is a thin launcher and the CLI moved to
+    # `production/cli.py`; the batch entry is `production/run.py`.  The
+    # property is unchanged — the production P1 module, the CLI parser and the
+    # batch entry must not import the time-varying stack at module scope.
     top_level = {}
-    for name in ("channel_sync.py", "audio_sync_tv_exec.py", "1kt.py"):
-        p = (core_py / name) if name != "1kt.py" else (REPO / name)
+    entries = (
+        ("channel_sync.py", core_py / "channel_sync.py"),
+        ("audio_sync_tv_exec.py", core_py / "audio_sync_tv_exec.py"),
+        ("1kt.py", REPO / "1kt.py"),
+        ("production/run.py", REPO / "production" / "run.py"),
+        ("production/cli.py", REPO / "production" / "cli.py"),
+    )
+    for name, p in entries:
         if p.is_file():
             top_level[name] = _module_level_tv_imports(p)
+    production_entries = ("channel_sync.py", "1kt.py",
+                          "production/run.py", "production/cli.py")
     values = {k: v for k, v in top_level.items()
-              if k in ("channel_sync.py", "1kt.py")}
+              if k in production_entries}
     value("P.5b the production P1 module and the CLI do not import the "
           "time-varying stack at module scope",
           all(v == [] for v in values.values()),
           f"module-scope imports: {values or 'none'} — a function-local import "
           f"runs only when the opt-in branch executes; a module-level one would "
           f"load the path on any import")
+    value("P.5b the thin 1kt.py launcher still exposes the same property",
+          top_level.get("1kt.py") == []
+          and "from production.run import main" in
+          (REPO / "1kt.py").read_text(encoding="utf-8", errors="replace"),
+          f"1kt.py module-scope imports: {top_level.get('1kt.py')}")
 
     # CONTROL: P.5a's scan must SEE a real importer when one exists. The
     # sanctioned execution layer IS one, so asserting the empty set here must

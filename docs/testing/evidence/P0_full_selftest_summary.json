@@ -1,0 +1,26 @@
+{
+  "summary": {
+    "PASS": 1474,
+    "FAIL": 12
+  },
+  "failed_count": 12,
+  "failed_names": [
+    "cls.real \u771f\u5b9e Sony \u7d20\u6750\u53ef\u7528",
+    "cls.finding: major_brand \u5bf9\u6bd4",
+    "djipol-l2: Action \u6837\u672c\u53ef\u7528",
+    "pipeline (\u5f02\u5e38)",
+    "l3.container_\u5408\u6210\u8f93\u5165\u5c31\u7eea",
+    "l3.audio.\u771f\u5b9e A7M5 4\u00d7mono \u7d20\u6750\u5efa\u6a21 (layout \u7f3a\u5931\u4e0d\u4e22\u6d41)",
+    "l3.audio2.\u771f\u5b9e A7M5 + \u5916\u6302 WAV \u7ec4\u6210\u591a\u6765\u6e90\u8ba1\u5212",
+    "l3.p3a.\u771f\u5b9e A7M5 \u7d20\u6750\u5b58\u5728",
+    "l3.p3b.\u771f\u5b9e A7M5 \u7d20\u6750\u5b58\u5728",
+    "l3.sync.\u771f\u5b9e A7M5 \u7d20\u6750\u5b58\u5728",
+    "l3.p4a.\u771f\u5b9e A7M5 \u7d20\u6750\u5b58\u5728",
+    "v08hw.sony \u771f\u5b9e Sony \u7d20\u6750\u53ef\u7528"
+  ],
+  "new_suites": [
+    "v0.9.24 follow-ups (49 checks)",
+    "watchfolder standalone (101 checks)"
+  ],
+  "runtime_sec": 1344.1
+}

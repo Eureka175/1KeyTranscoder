@@ -1,0 +1,24 @@
+{
+  "observation": "C1306 basic run under KTS_LT_SERIAL_UNITS=1 produced SHA 188a765c... instead of 1dd49c45...; output artifacts captured",
+  "bad_sha": "188a765ce26d1cb9a01b781ea258e1b0a655f72e4e3d649e7cb652ed49fa590c",
+  "expected_sha": "1dd49c45ee4706371f3a03fceaca41e16c008c1b5aa1d0a7dfe555a8b3b82dee",
+  "bad_audio_2": "657b3295992d66fdfa71886b1020e22be635b2c2f21e6e0a4201687787160d59",
+  "long_take_target2_anchors_first": [
+    [
+      0.0,
+      993.0,
+      11.0
+    ],
+    [
+      120.0,
+      993.0,
+      6.0
+    ],
+    [
+      240.0,
+      992.0,
+      5.0
+    ]
+  ],
+  "status": "captured; compare against good run"
+}

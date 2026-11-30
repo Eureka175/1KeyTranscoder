@@ -1,0 +1,37 @@
+{
+  "feature": "KTS_GPU_PINNED_WINDOWS default also used by window surface path",
+  "parity": {
+    "C1305": "2/2 expected SHA",
+    "C1306": "2/2 expected SHA"
+  },
+  "runs": {
+    "C1305": [
+      {
+        "wall_s": 88.408,
+        "window_measure_s": 20.629547,
+        "gpu_active_ratio": 0.1998,
+        "sha": "281adbd0afb78b7fd10535f4d449203b3fbf50371c1336fd146b1283d03de87"
+      },
+      {
+        "wall_s": 84.913,
+        "window_measure_s": 18.550786,
+        "gpu_active_ratio": 0.1757,
+        "sha": "281adbd0afb78b7fd10535f4d449203b3fbf50371c1336fd146b1283d03de87"
+      }
+    ],
+    "C1306": [
+      {
+        "wall_s": 64.53,
+        "window_measure_s": 26.374688,
+        "gpu_active_ratio": 0.2159,
+        "sha": "1dd49c45ee4706371f3a03fceaca41e16c008c1b5aa1d0a7dfe555a8b3b82dee"
+      },
+      {
+        "wall_s": 71.718,
+        "window_measure_s": 29.928422,
+        "gpu_active_ratio": 0.2207,
+        "sha": "1dd49c45ee4706371f3a03fceaca41e16c008c1b5aa1d0a7dfe555a8b3b82dee"
+      }
+    ]
+  }
+}

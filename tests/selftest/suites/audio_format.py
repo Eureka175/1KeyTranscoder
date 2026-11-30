@@ -610,14 +610,29 @@ def l1_audio_format() -> None:
                 | {"crf", "preset", "pix_fmt", "fps", "video_codec"}
                 & _public_args(_aos.__file__)),
            "argument audit")
-    record("v08.arch 1kt.py 仍不 import 任何 core.audio_* (含函数内)",
-           not [
-               m for m in _imports(ROOT / "1kt.py")
-               if m.startswith("core.audio_")
-           ],
-           f"{_imports(ROOT / '1kt.py')}")
-    record("v08.arch 1kt.py 仍只通过 production.output 触达音频",
+    # v0.9.24: `1kt.py` is a thin launcher; the production entry layer that
+    # consumes the audio plan lives in production/{run,encode}.py.  The same
+    # boundary is asserted against those modules: they must not import a
+    # `core.audio_*` module, and audio is reached only via
+    # `production.output`.
+    entry_modules = (
+        ROOT / "1kt.py",
+        ROOT / "production" / "run.py",
+        ROOT / "production" / "encode.py",
+        ROOT / "production" / "cli.py",
+    )
+    audio_imports = {
+        p.name: [m for m in _imports(p) if m.startswith("core.audio_")]
+        for p in entry_modules
+    }
+    record("v08.arch 生产入口层不 import 任何 core.audio_* (含函数内)",
+           not any(audio_imports.values()), f"{audio_imports}")
+    record("v08.arch 音频编排只通过 production.output 触达音频",
            "from production.output import" in
+           open(ROOT / "production" / "run.py", encoding="utf-8").read()
+           and "from production.output import" in
+           open(ROOT / "production" / "encode.py", encoding="utf-8").read()
+           and "from production.run import main" in
            open(ROOT / "1kt.py", encoding="utf-8").read())
 
 

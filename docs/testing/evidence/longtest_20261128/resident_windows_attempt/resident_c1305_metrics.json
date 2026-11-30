@@ -1,0 +1,36 @@
+{
+  "run_id": "6da1604767b4",
+  "mode": "fp32",
+  "wall_s": 93.568,
+  "gpu_active_s": 9.872,
+  "gpu_active_ratio": 0.1055,
+  "sessions_created": 1,
+  "sessions_reused": 482,
+  "session_failures": 0,
+  "engines_created": 5,
+  "engine_reused": 0,
+  "batches": 572,
+  "fallback_batches": 0,
+  "kernels": {
+    "window_cc": 3,
+    "window_cc_surface": 93,
+    "residual_cc": 476
+  },
+  "stages": {
+    "decode_health": 14.473022,
+    "window_measure": 30.031562,
+    "stereo_bind": 22.203334,
+    "anchor_estimation": 31.036406,
+    "decide_CH2": 0.036892,
+    "decide_CH3": 0.022739,
+    "decide_CH4": 0.021057,
+    "quality_decisions": 0.08113,
+    "decision_fix_recheck": 4e-06,
+    "residual_measure": 11.933074,
+    "long_take": 40.196575,
+    "audio_output": 5.521158
+  },
+  "coarse_hits": 2,
+  "coarse_misses": 4,
+  "notes": []
+}

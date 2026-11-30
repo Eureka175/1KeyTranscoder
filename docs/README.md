@@ -21,8 +21,15 @@
 > **分类规则**：**design** = 项目自身设计/实施文档；**evaluation** = 本项目的
 > 评估与调研报告；**reference** = 第三方一手资料存档（按厂商分目）；
 > **archive** = 已封存文档，已迁至根目录 [`../olddocs/`](../olddocs/README.md)（唯一归档区）。
-> 配置 JSON（nvenc.json 等）是运行时配置，不属于文档，留在根目录；
-> `metadata_forensics/` 是取证数据目录，`work/` 是实验产物，均不入档。
+> 配置 JSON（`nvenc.json` 等）是运行时配置，不属于文档，v0.9.24 起位于
+> `configs/`；辅助脚本（`watchfolder.py` / `archive_repair.py` /
+> `dji_join.py`）位于 `scripts/`；`metadata_forensics/` 是取证数据目录，
+> `work/` 是实验产物，均不入档。
+>
+> **v0.9.24 仓库布局整理**：配置 JSON → `configs/`，辅助脚本 → `scripts/`，
+> release 构建/校验日志 → `release/logs/`，根目录只剩入口/文档/许可/版本
+> 文件。**历史文档（历史 release notes、`audio-sync-p4/`、`plans/` 等）中
+> 仍按旧根路径书写的内容按原文保留，不代表当前布局。**
 >
 > ⚠️ **2026-09 文档审计补注**：本索引与若干评估文档此前存在**事实性错误与
 > 过期结论**（目录文件数、默认后端、AV1 路由策略等）。已逐项更正，并在
@@ -33,45 +40,56 @@
 
 ```
 F:\1KeyTranscoder\
-├── 1kt.py                  主入口（CLI + 编排；硬件批量逻辑在 core/batch_hw.py）
-├── watchfolder.py          轮询批处理入口（转调 1kt.py）
-├── start.bat               双击启动
-├── VERSION                 版本号唯一来源（0.9.12）
+├── 1kt.py                  薄进程入口（v0.9.24 起只做进程入口 + 退出清理；
+│                             实现在 production/，硬件批量逻辑在 core/batch_hw.py）
+├── start.bat               双击启动（调用 python scripts\watchfolder.py）
+├── VERSION                 版本号唯一来源（当前 0.9.24）
+├── README.md / README.zh-CN.md
 ├── LICENSE                 GNU LGPL v3 正文（本项目许可；GitHub 由它识别）
 ├── NOTICE                  项目版权 + SPDX: LGPL-3.0-or-later + 文本索引
 ├── licenses/GPL-3.0.txt    GNU GPL v3 全文（LGPL-3.0 并入引用；不放在
 │                             LICENSE/COPYING 名下以免干扰许可识别）
+├── .gitignore / .gitattributes
 │
-├── core/                   ★ 运行时核心（37 个 .py）：config / probe / postprobe /
-│                             paths / scaling / source_classifier / batch_hw /
-│                             channel_sync / sync_estimate / mp4_channel_sync /
-│                             sync_fix / audio_models / audio_plan / audio_probe /
-│                             audio_timeline / audio_pcm / audio_route /
-│                             audio_wav / audio_process / audio_mix /
-│                             audio_execution / audio_retention / audio_encode /
-│                             audio_request / output_compose / audio_format /
-│                             audio_external / audio_output_structure /
-│                             logging_utils / dashboard / dashboard_ui /
+├── configs/                ★ 运行时配置（10 个 JSON；v0.9.24 起从根目录迁入）：
+│                             x265 + x265_scaling / nvenc + nvenc_av1 /
+│                             qsv + qsv_aligned + qsv_av1 / svtav1 + svtav1_scaling /
+│                             vce（预留未接）—— 档位/缩放/对齐 profile，非文档
+├── scripts/                ★ 辅助入口（3 个 .py + __init__.py；v0.9.24 起迁入）：
+│                             watchfolder.py（轮询批处理，转调 1kt.py）/
+│                             archive_repair.py（归档修复 CLI；1kt.py --repair 复用）/
+│                             dji_join.py（多输入根 / --join-only 包装）
+├── core/                   ★ 运行时核心（46 个顶层 .py + gpu_align/ 子包）：config /
+│                             probe / postprobe / paths / scaling / source_classifier /
+│                             batch_hw / autoselect / workdir / channel_sync /
+│                             sync_estimate / mp4_channel_sync / sync_fix / long_take /
+│                             audio_models / audio_plan / audio_probe / audio_timeline /
+│                             audio_pcm / audio_route / audio_wav / audio_process /
+│                             audio_mix / audio_execution / audio_retention /
+│                             audio_encode / audio_request / output_compose /
+│                             audio_format / audio_external / audio_output_structure /
+│                             remux / logging_utils / dashboard / dashboard_ui /
 │                             models / versions / version / color
-├── encoders/               ★ 编码后端（10 个 .py）：nvencc / qsvencc / x265 /
-│                             svtav1 / hwdecode(硬件解码策略) / integrity(完整性闸门) /
+├── encoders/               ★ 编码后端（13 个 .py）：nvencc / qsvencc / x265 /
+│                             svtav1 / hwdecode(硬件解码策略) / hwdecode_ffmpeg /
+│                             integrity(完整性闸门) / format_policy / resize /
 │                             caps / hw(plan_initial_format) / base
-├── preservation/           ★ 元数据保留（16 个 .py）：pipeline / sony / dji / gpac /
+├── preservation/           ★ 元数据保留（20 个 .py）：pipeline / sony / dji / gpac /
 │                             isobmf / validate / checker / selfcheck / quality /
-│                             colour / gyroflow / backends / audio_sync / models /
-│                             poc_video
-├── production/             ★ 跨域编排（2 个 .py）：output —— 音频产物 + 视频产物
-│                             → 最终容器；既不属于音频域也不属于视频域
+│                             colour / gyroflow / backends / audio_sync / policy /
+│                             fast_restore / transparent_restore / sample_entry /
+│                             models / poc_video
+├── production/             ★ 跨域编排（7 个 .py）：output（音频产物 + 视频产物 →
+│                             最终容器；既不属于音频域也不属于视频域）/
+│                             cli（参数定义）/ run（模式分派 + 转码编排）/
+│                             encode（编码实现）/ repair_mode / dji_stage
 ├── tests/                  自动化测试（full_autotest / run_selfcheck / sony_selfcheck）
 │                             + selftest/（runner / fixtures / assertions / suites /
 │                             reporting，v0.7.1 起的分层测试实现）
 │                             + hwdecode/（v0.7.0 硬件解码集成测试矩阵与 harness）
 │                             + fixtures/channel_sync（137 段冻结基线 CSV）
-├── release/                发布工具：build_release.py / verify_package.py
-│
-├── *.json                  档位配置（nvenc / nvenc_av1 / qsv / qsv_aligned /
-│                             qsv_av1 / x265 + scaling / svtav1 + scaling /
-│                             vce[预留未接]）—— 运行时配置，非文档
+├── release/                发布工具：build_release.py / verify_package.py；
+│                             release/logs/ 存构建/校验日志（release/ 整体不入包）
 │
 ├── docs/                   📚 文档（见下）
 ├── tools/                  ⚠️ 自带工具链 —— gitignored，**只有这一份**
@@ -92,7 +110,7 @@ F:\1KeyTranscoder\
 └── logs/                   运行时日志输出（gitignored）
 ```
 
-> 各目录文件数按 **git 跟踪的 `.py` 文件**计（2026-09 实测）。此前版本标注的
+> 各目录文件数按**顶层 `.py` 文件**计（2026-11-25 v0.9.24 实测）。此前版本标注的
 > 54/24/46 与实际不符，已更正。**端到端管线与实际模块职责见
 > [`design/architecture.md`](design/architecture.md)。**
 
@@ -100,33 +118,55 @@ F:\1KeyTranscoder\
 
 | 目录 / 文件 | 入包 | 说明 |
 |---|---|---|
-| `1kt.py` `watchfolder.py` `start.bat` `README.md` `LICENSE` `NOTICE` `licenses/GPL-3.0.txt` `VERSION` | ✅ | 必需条目（缺失即拒绝构建） |
-| `core/` `encoders/` `preservation/` `tests/` | ✅ | 全部 `.py`（排除 `__pycache__`/.pyc） |
-| `*.json`（档位配置） | ✅ | `TOP_GLOBS = ("*.json",)` |
+| `1kt.py` `start.bat` `README.md` `README.zh-CN.md` `LICENSE` `NOTICE` `licenses/GPL-3.0.txt` `VERSION` | ✅ | 必需条目（缺失即拒绝构建） |
+| `scripts/` | ✅ | 顶层辅助入口：`watchfolder.py` / `archive_repair.py` / `dji_join.py` + `__init__.py`（`TOP_FILES` 逐文件列入） |
+| `configs/` | ✅ | 运行时档位/缩放 profile（`configs/*.json`；v0.9.24 起不再用根目录 `*.json` 通配） |
+| `core/` `encoders/` `preservation/` `production/` `tests/` | ✅ | 全部 `.py`（排除 `__pycache__`/.pyc） |
 | `tools/`（ffmpeg / NVEncC / QSVEncC / GPAC） | ✅ | **白名单制**：`TOOL_FILES = tools/ffmpeg.exe, tools/ffprobe.exe`；`TOOL_DIRS = tools/NVEncC_9.31_x64, tools/QSVEncC_8.26_x64, tools/GPAC`。**不在白名单的目录一律不入包**——`tools/avhw/`（补丁版研究二进制）因此自动排除 |
-| `docs/` `olddocs/` `logs/` `work/` `testsets/` `dist/` `release/` `metadata_forensics/` | ❌ | **明确排除**，见 manifest `excluded_by_design` |
+| `docs/` `olddocs/` `logs/` `work/` `testsets/` `dist/` `release/` `metadata_forensics/` | ❌ | **明确排除**，见 manifest `excluded_by_design`（`release/logs/` 随 `release/` 一起排除） |
 
 > 即：**文档、实验产物、测试素材、发布工具本身都不进包**，
 > 包内只含运行时必需内容 + 自带工具链。改动的具体清单见
-> `dist/release-manifest.json` 的 `files`（455 条记录）。
+> `dist/release-manifest.json` 的 `files`（数量随版本变化）。
 
 ## 📁 [design/](design/) — 设计文档（分类：项目设计）
 
 | 文件 | 说明 |
 |---|---|
-| **[`architecture.md`](design/architecture.md)** | **★ 端到端架构总览（当前版本）**：两个入口与分支、后端解析四级优先级、三级降级梯、三条源管线、保留管线的幂等/续跑、channel-sync、`--check` 三级、必须保持的不变量、逐文件地图。**新维护者从这里开始读。** |
+| **[`architecture.md`](design/architecture.md)** | **★ 端到端架构总览（当前版本）**：入口与模式分流（`--repair` / `--remux` / 正常转码）、production 模块拆分、后端解析四级优先级、三级降级梯、三条源管线、保留管线的幂等/续跑、channel-sync、`--check` 三级、必须保持的不变量、逐文件地图。**新维护者从这里开始读。** |
 | [`hardware_backend_design.md`](design/hardware_backend_design.md) | 硬件后端（NVEncC/QSVEncC）设计定稿，含踩坑结论（5.x 节）。**§4.5/§9/§10.2/附录 B 部分已被后续代码推翻**（默认后端、已删除的 `--auto-downgrade`、控制台询问），以 [`architecture.md`](design/architecture.md) 为准；§5/§6/§7 实测矩阵仍有效 |
 | [`implementation_report.md`](design/implementation_report.md) | 实施报告：降级链与回退路径的故障演练记录（§15 DJI 专线）。**§1/§4/§11 的模块名与开关已过时**；§12–§15 与现行代码一致 |
 | [`hevc_422_rext_compatibility.md`](design/hevc_422_rext_compatibility.md) | HEVC 4:2:2 Rext 输出形态、播放兼容矩阵与归档建议 |
-| **[`x265-profile-design.md`](x265-profile-design.md)** | **★ x265 档位设计方法论**（设计文档，按约定存放于 `docs/` 根）：为何单个 profile 不够、speed/quality/size 三维约束、UHQ 质量上限与参考基线、HQ 的选择性计算剪枝、FAST 的单位时间压缩效率、SMALL 的存储效率、**FAST ⇄ SMALL 相互校准**、NVENC UHQ 作为**外部现实锚点**、真实 Sony 4K60 10-bit 4:2:0 LongGOP corpus 驱动、边际收益决策逻辑、四个档位的 lineage。**附录 A 逐键抄录 `x265.json` / `x265_scaling.json` 当前值** |
+| **[`x265-profile-design.md`](x265-profile-design.md)** | **★ x265 档位设计方法论**（设计文档，按约定存放于 `docs/` 根）：为何单个 profile 不够、speed/quality/size 三维约束、UHQ 质量上限与参考基线、HQ 的选择性计算剪枝、FAST 的单位时间压缩效率、SMALL 的存储效率、**FAST ⇄ SMALL 相互校准**、NVENC UHQ 作为**外部现实锚点**、真实 Sony 4K60 10-bit 4:2:0 LongGOP corpus 驱动、边际收益决策逻辑、四个档位的 lineage。**附录 A 逐键抄录 `configs/x265.json` / `configs/x265_scaling.json` 当前值** |
 | [`channel_sync_p1.md`](design/channel_sync_p1.md) | **`--channel-sync` P1 设计文档**（algo 2.3.0-p1）：算法、阈值、轨道级降级、fixture 标定、测试矩阵。与 `core/channel_sync.py::DEFAULTS` 逐键一致 |
 | ~~`INTEGRATION_REPORT.md`~~ | 已移入归档：见 [`../olddocs/docs/INTEGRATION_REPORT.md`](../olddocs/docs/INTEGRATION_REPORT.md)（⚠️ 部分过期：§A 模块清单已被 [`architecture.md`](design/architecture.md) 取代，§D 时序结论仍有效） |
+
+## 📄 用户文档（分类：项目自身文档）
+
+| 文件 | 说明 |
+|---|---|
+| [`watchfolder.md`](watchfolder.md) | **watchfolder 设计/配置参考**：external JSON config schema、settle 稳定性检测、per-pass staging、processed/failed 移动语义、失败/中断处理、单实例锁、encode/remux 两种模式、测试与限制。**start.bat 的配置说明也在这里。** |
+
+## 🧪 测试与过程文档（testing/）
+
+| 文件 | 说明 |
+|---|---|
+| **[`testing/v0.9.24-verification-report.md`](testing/v0.9.24-verification-report.md)** | **v0.9.24 详细测试报告**：测试分层、full selftest、C1305/C1306 全片 remux、120 s 矩阵、连续长跑、真实批次、watchfolder、发布包 smoke、环境性失败与复现命令 |
+| **[`testing/v0.9.24-speed-benchmark.md`](testing/v0.9.24-speed-benchmark.md)** | **编码速度基准**：硬解 + GPU 色度/位深转换的 A/B 方法、原始耗时、提升倍率、适用档位与已知限制 |
+| **[`testing/v0.9.24-gpu-align-optimization.md`](testing/v0.9.24-gpu-align-optimization.md)** | **长时音频对齐 GPU 优化**：阶段 profiling、提前 long-take 去冗余、C1305 1.88×、C1306 输出 parity |
+| **[`testing/v0.9.24-intel-igpu-opencl-hang-20261129.md`](testing/v0.9.24-intel-igpu-opencl-hang-20261129.md)** | **Intel 核显 OpenCL GPU HANG 事故记录**：Arc 140T probe 导致整机冻结；Intel iGPU 路径暂停，CUDA 路径不受影响 |
+| **[`testing/v0.9.24-longtest-charts.md`](testing/v0.9.24-longtest-charts.md)** | **长测总体图表**：4K/1080p 速度热图、FAST 排名、批次/幂等/advanced/multihw 汇总 |
+| **[`testing/v0.9.24-longtest-20261128.md`](testing/v0.9.24-longtest-20261128.md)** | **2026-11-28 长测结果**：完整 53 文件真实批次、幂等复跑、4K/1080p 编码器速度矩阵、GPU 格式转换、watchfolder soak、全片 advanced Gyroflow |
+| [`testing/evidence/README.md`](testing/evidence/README.md) | 可复核的摘要证据（full selftest 汇总、确定性 SHA、verify 日志、批次/发布包记录） |
+| [`testing/archive/README.md`](testing/archive/README.md) | 历史原始过程记录（FINAL_REPORT / OPEN_QUESTIONS 原稿） |
+| [`testing/legacy-evidence-2026-11/README.md`](testing/legacy-evidence-2026-11/README.md) | 2026-11 历史测试/评估摘要证据（唯一报告、metrics、matrix、chart、精选日志）与 2026-11-28 清理结果 |
 
 ## 📄 发布说明（分类：项目自身文档）
 
 | 文件 | 说明 |
 |---|---|
-| [`release_notes_v0.9.23.md`](release_notes_v0.9.23.md) | **v0.9.23 发布说明（当前版本 · Pre-release）**：`--remux --dji-join` 无损连接+DJI 容器重建（不编码）；remux 校验跟随 `--check` 三档；remux 复用 `--jobs` 调度，校验异步单队列，失败自动重试一次。✅ **随 tag `v0.9.23`（prerelease）** |
+| [`release_notes_v0.9.24.md`](release_notes_v0.9.24.md) | **v0.9.24 发布说明（当前工作版本 · 未 commit/tag）**：`--remux` 唯一无损容器入口；`--channel-sync-transparent` 删除并入 `--remux --channel-sync`；generic/DJI 自动识别；Sony 容器恢复统一 fast_restore；根目录 `configs/`/`scripts/` 整理；全片 C1305/C1306 long-take 回归、16 轮连续长跑、确定性复跑与 dev 发布包验证均通过（详见 §7）。⚠️ **尚未发布** |
+| [`release_notes_v0.9.23.md`](release_notes_v0.9.23.md) | **v0.9.23 发布说明（上一版 · Pre-release）**：`--remux --dji-join` 无损连接+DJI 容器重建（不编码）；remux 校验跟随 `--check` 三档；remux 复用 `--jobs` 调度，校验异步单队列，失败自动重试一次。✅ **随 tag `v0.9.23`（prerelease）** |
 | [`release_notes_v0.9.22.md`](release_notes_v0.9.22.md) | *上一版（v0.9.22 · Pre-release）*：硬件完整性校验默认异步、`--no-metadata` 跳过校验、缩放后 `--check full` 按交付尺寸计算 PSNR/SSIM。✅ **已随 tag `v0.9.22`（prerelease）** |
 | [`release_notes_v0.9.21.md`](release_notes_v0.9.21.md) | *上一版（v0.9.21 · Pre-release）*：DJI 分段连接渐进式 staging。✅ **本地 tag `v0.9.21`（prerelease）** |
 | [`release_notes_v0.9.12.md`](release_notes_v0.9.12.md) | *上一版（v0.9.12 · Pre-release）*：修复无 CUDA 设备时 channel-sync GPU residual 队列死锁，自动回退 CPU。✅ **已随 tag `v0.9.12`（prerelease）** |

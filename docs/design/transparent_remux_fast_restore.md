@@ -1,5 +1,13 @@
 # 透明模式 50 GiB 容器产物：正确的快速 remux（fast restore）
 
+> **v0.9.24 状态（2026-11-25）**：本文是 2026-10-31 / 11-01 的实现与真实
+> 50 GiB 验证记录。v0.9.24 起旧透明模式 CLI（`--channel-sync-transparent`）
+> 已删除，透明重封装入口改为 **`--remux --channel-sync`**；同时 fast
+> restore 成为**唯一**的 Sony 容器恢复路径——旧的标准多趟 GPAC 流程
+> （`-new`→`-ref`→`-flat`→`-brand`→uuid）不再作为回退，编码路径也切换到
+> fast restore。下文中“stage < 2 GiB 走标准流程”“失败回退标准流程”属于
+> 当时语义，已被取代；fast restore 的机制、结构校验与实测数字仍然有效。
+
 > 2026-10-31 调查 + 实现 + 真实 50 GiB 验证。
 > 相关：`preservation/fast_restore.py`（生产模块）、
 > `preservation/transparent_restore.py`（接入点）、

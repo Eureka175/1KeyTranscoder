@@ -1,0 +1,32 @@
+{
+  "experiment": "reusable pinned host buffers for window GPU surfaces (cupyx.empty_pinned)",
+  "mode": "KTS_GPU_PINNED_WINDOWS default on; fallback to pageable if pinned alloc fails",
+  "c1305_ab": {
+    "on": [
+      {
+        "wall": 83.594,
+        "window": 17.869803,
+        "gpu": 0.1876
+      },
+      {
+        "wall": 82.213,
+        "window": 18.706841,
+        "gpu": 0.1863
+      }
+    ],
+    "off": [
+      {
+        "wall": 85.309,
+        "window": 19.704871,
+        "gpu": 0.1823
+      },
+      {
+        "wall": 83.207,
+        "window": 20.460693,
+        "gpu": 0.1778
+      }
+    ]
+  },
+  "c1306_pinned": [],
+  "note": "C1305 A/B: pinned window ~18.3 s vs ~20.1 s; C1306 pinned 2/2 SHA parity. Wall varied with anchor load."
+}

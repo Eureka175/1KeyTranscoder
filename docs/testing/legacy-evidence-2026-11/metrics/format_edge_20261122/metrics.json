@@ -1,0 +1,336 @@
+[
+  {
+    "source": "src_444_10bit",
+    "format": "4:4:4",
+    "encoder": "x265",
+    "rc": 0,
+    "result": {
+      "pix_fmt": "yuv444p10le",
+      "codec": "hevc",
+      "level": 186
+    }
+  },
+  {
+    "source": "src_444_10bit",
+    "format": "4:4:4",
+    "encoder": "nvenc",
+    "rc": 0,
+    "result": {
+      "pix_fmt": "yuv420p10le",
+      "codec": "hevc",
+      "level": 150
+    }
+  },
+  {
+    "source": "src_444_10bit",
+    "format": "4:4:4",
+    "encoder": "qsv",
+    "rc": 0,
+    "result": {
+      "pix_fmt": "yuv420p10le",
+      "codec": "hevc",
+      "level": 183
+    }
+  },
+  {
+    "source": "src_444_10bit",
+    "format": "4:4:4",
+    "encoder": "nvenc-av1",
+    "rc": 0,
+    "result": {
+      "pix_fmt": "yuv420p10le",
+      "codec": "av1",
+      "level": 9
+    }
+  },
+  {
+    "source": "src_444_10bit",
+    "format": "4:4:4",
+    "encoder": "qsv-av1",
+    "rc": 0,
+    "result": {
+      "pix_fmt": "yuv420p10le",
+      "codec": "av1",
+      "level": 8
+    }
+  },
+  {
+    "source": "src_444_10bit",
+    "format": "4:4:4",
+    "encoder": "svtav1",
+    "rc": 0,
+    "result": {
+      "pix_fmt": "yuv420p10le",
+      "codec": "av1",
+      "level": 9
+    }
+  },
+  {
+    "source": "src_422_10bit",
+    "format": "4:2:2",
+    "encoder": "x265",
+    "rc": 0,
+    "result": {
+      "pix_fmt": "yuv422p10le",
+      "codec": "hevc",
+      "level": 186
+    }
+  },
+  {
+    "source": "src_422_10bit",
+    "format": "4:2:2",
+    "encoder": "nvenc",
+    "rc": 0,
+    "result": {
+      "pix_fmt": "yuv422p10le",
+      "codec": "hevc",
+      "level": 150
+    }
+  },
+  {
+    "source": "src_422_10bit",
+    "format": "4:2:2",
+    "encoder": "qsv",
+    "rc": 0,
+    "result": {
+      "pix_fmt": "yuv420p10le",
+      "codec": "hevc",
+      "level": 183
+    }
+  },
+  {
+    "source": "src_422_10bit",
+    "format": "4:2:2",
+    "encoder": "nvenc-av1",
+    "rc": 0,
+    "result": {
+      "pix_fmt": "yuv420p10le",
+      "codec": "av1",
+      "level": 9
+    }
+  },
+  {
+    "source": "src_422_10bit",
+    "format": "4:2:2",
+    "encoder": "qsv-av1",
+    "rc": 0,
+    "result": {
+      "pix_fmt": "yuv420p10le",
+      "codec": "av1",
+      "level": 8
+    }
+  },
+  {
+    "source": "src_422_10bit",
+    "format": "4:2:2",
+    "encoder": "svtav1",
+    "rc": 0,
+    "result": {
+      "pix_fmt": "yuv420p10le",
+      "codec": "av1",
+      "level": 9
+    }
+  },
+  {
+    "source": "src_420_12bit",
+    "format": "12-bit",
+    "encoder": "x265",
+    "rc": 0,
+    "result": {
+      "pix_fmt": "yuv420p10le",
+      "codec": "hevc",
+      "level": 186
+    }
+  },
+  {
+    "source": "src_420_12bit",
+    "format": "12-bit",
+    "encoder": "nvenc",
+    "rc": 0,
+    "result": {
+      "pix_fmt": "yuv420p10le",
+      "codec": "hevc",
+      "level": 150
+    }
+  },
+  {
+    "source": "src_420_12bit",
+    "format": "12-bit",
+    "encoder": "qsv",
+    "rc": 0,
+    "result": {
+      "pix_fmt": "yuv420p10le",
+      "codec": "hevc",
+      "level": 183
+    }
+  },
+  {
+    "source": "src_420_12bit",
+    "format": "12-bit",
+    "encoder": "nvenc-av1",
+    "rc": 0,
+    "result": {
+      "pix_fmt": "yuv420p10le",
+      "codec": "av1",
+      "level": 9
+    }
+  },
+  {
+    "source": "src_420_12bit",
+    "format": "12-bit",
+    "encoder": "qsv-av1",
+    "rc": 0,
+    "result": {
+      "pix_fmt": "yuv420p10le",
+      "codec": "av1",
+      "level": 8
+    }
+  },
+  {
+    "source": "src_420_12bit",
+    "format": "12-bit",
+    "encoder": "svtav1",
+    "rc": 0,
+    "result": {
+      "pix_fmt": "yuv420p10le",
+      "codec": "av1",
+      "level": 9
+    }
+  },
+  {
+    "source": "src_mono_10bit",
+    "format": "mono",
+    "encoder": "x265",
+    "rc": 1,
+    "result": {
+      "error": "missing"
+    }
+  },
+  {
+    "source": "src_mono_10bit",
+    "format": "mono",
+    "encoder": "nvenc",
+    "rc": 1,
+    "result": {
+      "error": "missing"
+    }
+  },
+  {
+    "source": "src_mono_10bit",
+    "format": "mono",
+    "encoder": "qsv",
+    "rc": 1,
+    "result": {
+      "error": "missing"
+    }
+  },
+  {
+    "source": "src_mono_10bit",
+    "format": "mono",
+    "encoder": "nvenc-av1",
+    "rc": 1,
+    "result": {
+      "error": "missing"
+    }
+  },
+  {
+    "source": "src_mono_10bit",
+    "format": "mono",
+    "encoder": "qsv-av1",
+    "rc": 1,
+    "result": {
+      "error": "missing"
+    }
+  },
+  {
+    "source": "src_mono_10bit",
+    "format": "mono",
+    "encoder": "svtav1",
+    "rc": 0,
+    "result": {
+      "pix_fmt": "yuv420p10le",
+      "codec": "av1",
+      "level": 9
+    }
+  },
+  {
+    "source": "src_420_12bit",
+    "format": "manual",
+    "encoder": "x265",
+    "rc": 0,
+    "result": {
+      "pix_fmt": "yuv420p",
+      "codec": "hevc",
+      "level": 186
+    },
+    "extra": [
+      "--output-depth",
+      "8"
+    ],
+    "manual": "depth8_x265"
+  },
+  {
+    "source": "src_444_10bit",
+    "format": "manual",
+    "encoder": "nvenc",
+    "rc": 0,
+    "result": {
+      "pix_fmt": "yuv422p10le",
+      "codec": "hevc",
+      "level": 150
+    },
+    "extra": [
+      "--output-chroma",
+      "422"
+    ],
+    "manual": "chroma422_nvenc"
+  },
+  {
+    "source": "src_420_12bit",
+    "format": "manual",
+    "encoder": "nvenc",
+    "rc": 0,
+    "result": {
+      "pix_fmt": "yuv420p10le",
+      "codec": "hevc",
+      "level": 150
+    },
+    "extra": [
+      "--output-chroma",
+      "444"
+    ],
+    "manual": "chroma444_nvenc"
+  },
+  {
+    "source": "src_422_10bit",
+    "format": "manual",
+    "encoder": "x265",
+    "rc": 0,
+    "result": {
+      "pix_fmt": "yuv422p12le",
+      "codec": "hevc",
+      "level": 186
+    },
+    "extra": [
+      "--output-depth",
+      "12"
+    ],
+    "manual": "depth12_x265"
+  },
+  {
+    "source": "src_444_10bit",
+    "format": "manual",
+    "encoder": "qsv",
+    "rc": 0,
+    "result": {
+      "pix_fmt": "yuv420p10le",
+      "codec": "hevc",
+      "level": 183
+    },
+    "extra": [
+      "--output-chroma",
+      "444"
+    ],
+    "manual": "chroma444_qsv"
+  }
+]

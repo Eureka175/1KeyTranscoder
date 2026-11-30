@@ -1,0 +1,5 @@
+{
+  "experiment": "KTS_GPU_SURFACE_PIPELINE=0 (all window surfaces in one call) vs default producer pipeline",
+  "result": "REJECTED: window_measure 36.0s vs 30.2s; wall 96.6s vs 94.9s",
+  "sha": "281adbd0afb78b7fd10535f4d449203b3fdbf50371c1336fd146b1283d03de87"
+}

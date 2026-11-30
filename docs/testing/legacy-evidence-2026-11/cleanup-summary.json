@@ -1,0 +1,22 @@
+{
+  "deleted_path": "F:\\1KeyTranscoder\\work\\_to_review_20261128",
+  "top_level_items_before": 218,
+  "rc": 0,
+  "elapsed_sec": 4.5,
+  "free_before_gb": 194.48,
+  "free_after_gb": 280.06,
+  "freed_gb": 85.58,
+  "exists_after": false,
+  "confirmed_at": "2026-11-28T11:39:22.5565825+08:00",
+  "preserved": {
+    "full_selftest_report_files": 2,
+    "v0924_matrix_report_log_files": 12,
+    "v0924_full_evidence_summary_files": 2,
+    "legacy_evidence_files": 107,
+    "restored_full_evidence_files": 6,
+    "restored_continuous_files": 67,
+    "visual_evidence_files": 4,
+    "duplicate_files_skipped": 49
+  },
+  "note": "85.58 GB is the actual free-space increase; apparent size was larger because many files were hardlinks to source media."
+}

@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, r"F:\1KeyTranscoder")
-from archive_repair import container_facts  # noqa: E402
+from scripts.archive_repair import container_facts  # noqa: E402
 
 CASES = [
     ("I: 原件        ", r"I:\20260904\20260904_C1183.MP4"),

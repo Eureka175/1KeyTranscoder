@@ -107,6 +107,11 @@ R_REQUIRE_UNMET = "require_unmet"
 #: This is a preventive decision, not a failure, and must never be logged or
 #: reported as "hardware decode failed" or as a fallback.
 R_SONY_SOFTWARE = "sony_hardware_decode_safety"
+#: `--no-metadata` drops the data/metadata tracks, so the frame-alignment
+#: defect that forced Sony to software decode no longer applies: the native
+#: reader is attempted and the 1:1 frame-count check falls back to --avsw
+#: if the reader still drops video frames.
+R_SONY_NO_METADATA = "sony_no_metadata_hardware_attempt"
 #: The source could not be classified. Hardware is still attempted (see
 #: SOURCE_UNKNOWN above); the code exists so the log says why the source
 #: class is what it is rather than implying a positive non-Sony finding.
@@ -228,6 +233,7 @@ def route_decode(
     memo: dict | None = None,
     seek_requested: bool = False,
     source_kind: str = SOURCE_UNKNOWN,
+    metadata_kept: bool = True,
 ) -> DecodeRoute:
     """Decide the decode reader for one input.
 
@@ -268,6 +274,12 @@ def route_decode(
     key = (backend, codec, chroma, depth)
     if source_kind not in SOURCE_KINDS:
         raise ValueError(f"unknown source kind: {source_kind!r}")
+    # A/B benchmark/override hook: KTS_HWDECODE_POLICY=off forces software
+    # decode for every source class; auto/require are the normal values.
+    import os as _os
+    _env_policy = (_os.environ.get("KTS_HWDECODE_POLICY") or "").strip().lower()
+    if _env_policy in POLICIES:
+        policy = _env_policy
 
     def _sw(reason: str, detail: str, warn: bool) -> DecodeRoute:
         r = DecodeRoute(
@@ -316,6 +328,22 @@ def route_decode(
 
     # --- Sony: preventive software decode --------------------------------
     if source_kind == SOURCE_SONY:
+        if not metadata_kept:
+            # --no-metadata removes the data tracks, so the metadata/frame
+            # alignment concern does not apply.  Attempt the native reader;
+            # the 1:1 frame-count check in batch_hw discards the artifact and
+            # falls back to --avsw if the reader still drops video frames.
+            # --no-metadata explicitly accepts known leading-frame loss
+            # (HEVC: 3 frames, AVC: 2 frames) in exchange for hardware
+            # decode throughput.  The frame-count check only warns; it must
+            # not discard the hardware result.
+            return _hw(
+                R_SONY_NO_METADATA,
+                "Sony XAVC source with metadata/data tracks dropped by "
+                "--no-metadata: hardware decode is preferred for speed; "
+                "known leading-frame loss (HEVC 3 / AVC 2) is warned but "
+                "accepted",
+            )
         detail = (
             "Sony XAVC source (rtmd track present): the hardware reader "
             "loses leading pictures on these open-GOP timelines with rc=0 "

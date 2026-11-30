@@ -1,0 +1,41 @@
+2026-11-29 19:36:21 | INFO | remux mode | input=F:\1KeyTranscoder\work\longtest_20261128\gresref_more_20261129\C1305\in | output=F:\1KeyTranscoder\work\longtest_20261128\gresref_more_20261129\C1305\run3 | files=1 | check=basic | jobs=1 | async-check=on | channel-sync=on
+2026-11-29 19:36:21 | INFO | copied 0 XML sidecar(s)
+2026-11-29 19:36:21 | INFO | channel-sync: enabled (measurement serialized by global gate)
+2026-11-29 19:36:36 | INFO | [SYNC] 20260919_C1305.MP4 | channel-sync: frame-parallel estimation (48072 frames -> 12 processes)
+2026-11-29 19:36:58 | INFO | [SYNC] 20260919_C1305.MP4 | channel-sync: stereo group bound CH1+CH2 (|CC| 0.982, lag span 3.00 samples, same-sign 100%)
+2026-11-29 19:37:03 | INFO | [SYNC] 20260919_C1305.MP4 | channel-sync: CH3 non_constant (conf 0.76, usable 145, mad 0.021ms, ppm 0.36) — 该轨 untouched
+2026-11-29 19:37:03 | INFO | [SYNC] 20260919_C1305.MP4 | channel-sync: CH4 non_constant (conf 0.77, usable 59, mad 1.396ms, ppm 1.44) — 该轨 untouched
+2026-11-29 19:37:03 | INFO | [SYNC] 20260919_C1305.MP4 | channel-sync: stereo group [CH1,CH2] follows anchor CH1 — no relative shift (源内相对偏移保持)
+2026-11-29 19:37:03 | INFO | [SYNC] 20260919_C1305.MP4 | channel-sync: non-constant target already forces long-take; skip alternate-reference remeasure
+2026-11-29 19:37:03 | INFO | [SYNC] 20260919_C1305.MP4 | channel-sync: anchor=CH1, measured CH2=-0.083ms(conf 0.70), CH3=+23.812ms(conf 0.76), CH4=+26.438ms(conf 0.77)
+2026-11-29 19:37:03 | INFO | [SYNC] 20260919_C1305.MP4 | channel-sync: long-take fallback -> whole-file time-varying (CH3 non_constant, CH4 non_constant)
+2026-11-29 19:37:09 | INFO | [SYNC] 20260919_C1305.MP4 | long-take: CH3 curve ok — windows 357, anchors 34, max|shift| 1039.0 samples
+2026-11-29 19:37:15 | INFO | [SYNC] 20260919_C1305.MP4 | long-take: CH4 curve ok — windows 358, anchors 35, max|shift| 1728.0 samples
+2026-11-29 19:37:21 | INFO | [SYNC] 20260919_C1305.MP4 | long-take: CH3 round-2 residual used (blocks 176, median |r| 2.00 samples)
+2026-11-29 19:37:27 | INFO | [SYNC] 20260919_C1305.MP4 | long-take: CH4 round-2 residual used (blocks 147, median |r| 6.00 samples)
+2026-11-29 19:37:28 | INFO | [SYNC] 20260919_C1305.MP4 | long-take: group CH[3] polarity flipped (votes 125, neg 98%, |CC| 0.53)
+2026-11-29 19:37:30 | INFO | [SYNC] 20260919_C1305.MP4 | long-take: group CH[4] polarity flipped (votes 121, neg 94%, |CC| 0.54)
+2026-11-29 19:37:33 | INFO | [SYNC] 20260919_C1305.MP4 | channel-sync: applied (2/4 channels fixed, scope=file)
+2026-11-29 19:37:33 | INFO | [SYNC] 20260919_C1305.MP4 | channel-sync: GPU pipeline metrics: active=20.8% sessions=1 batches=604
+2026-11-29 19:37:33 | INFO | [SYNC] 20260919_C1305.MP4 | applied: 4 audio stream(s) replaced
+2026-11-29 19:37:33 | INFO | [WORK] 20260919_C1305.MP4 | kind=sony | attempt 1/2 | check=basic
+2026-11-29 19:37:50 | INFO | muxing native tracks with MP4Box (6 track source(s))
+2026-11-29 19:37:50 | INFO | channel-sync: Sony metadata — 1 元数据轨, 9 uuid box, nrtm=yes, brand='XAVC'
+2026-11-29 19:39:05 | INFO | fast-restore: in-place 49.78 GiB (ftyp 32 B, mdat untouched 49.77 GiB, moov 7587467 -> 7587661 B, appended 15522 B, chunks 509356 checked)
+2026-11-29 19:39:05 | INFO | fast-restore: metadata verified — track ids {'vide': [1], 'soun': [2, 3, 4, 5], 'meta': [6]}, uuid {'source': 9, 'dst': 9}, tref=True, meta=11304 B
+2026-11-29 19:39:05 | INFO | channel-sync: fast restore in-place — bytes rewritten 7603215, mdat untouched 53443438977
+2026-11-29 19:39:05 | INFO | trak:soun: tkhd duration 288438180 -> 288438150
+2026-11-29 19:39:05 | INFO | trak:soun: elst duration 288438180 -> 288438150
+2026-11-29 19:39:05 | INFO | trak:soun: tkhd duration 288438180 -> 288438150
+2026-11-29 19:39:05 | INFO | trak:soun: elst duration 288438180 -> 288438150
+2026-11-29 19:39:05 | INFO | trak:soun: tkhd duration 288438180 -> 288438150
+2026-11-29 19:39:05 | INFO | trak:soun: elst duration 288438180 -> 288438150
+2026-11-29 19:39:05 | INFO | trak:soun: tkhd duration 288438180 -> 288438150
+2026-11-29 19:39:05 | INFO | trak:soun: elst duration 288438180 -> 288438150
+2026-11-29 19:39:05 | INFO | mvhd duration 288438180 -> 288438150 (timescale 60000)
+2026-11-29 19:39:05 | INFO | creation-times: copied source mvhd/tkhd/mdhd times (mvhd 2026-09-19 11:44:59, tracks=[1, 2, 3, 4, 5, 6], 26 fields)
+2026-11-29 19:39:05 | INFO | [CHECK] waiting for verifier slot | 20260919_C1305.MP4
+2026-11-29 19:39:21 | INFO | [OK] 20260919_C1305.MP4 | 53489.6 -> 53451.0 MB | saved 38.6 MB | 179.6s | attempt 1/2
+2026-11-29 19:39:21 | INFO | [KEEP-WORK] F:\1KeyTranscoder\work\longtest_20261128\gresref_more_20261129\C1305\run3\.1ktwork\20260919_C1305-af50733d
+2026-11-29 19:39:21 | INFO | channel-sync summary | applied=1
+2026-11-29 19:39:21 | INFO | Finished | done=1 failed=0

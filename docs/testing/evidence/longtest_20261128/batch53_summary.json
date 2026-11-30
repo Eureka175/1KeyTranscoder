@@ -1,0 +1,451 @@
+{
+  "phase": "batch53",
+  "input": "F:\\Pictures\\2026\\202611\\20261126",
+  "input_files": 53,
+  "args": "--preset small --encoder nvenc --output-chroma 420 --no-metadata --jobs 1 --headless",
+  "started": "2026-11-28T13:54:49+08:00",
+  "finished": "2026-11-28T16:47:25+08:00",
+  "elapsed_min": 172.6,
+  "rc": 0,
+  "done": 53,
+  "failed": 0,
+  "skipped": 0,
+  "outputs": 53,
+  "output_bytes": 6789634698,
+  "dashboard_rows": [
+    {
+      "name": "20261126_C1792.MP4",
+      "status": "skipped",
+      "frames": 0,
+      "total_frames": 0,
+      "fps": 0.0,
+      "elapsed": null
+    },
+    {
+      "name": "20261126_C1793.MP4",
+      "status": "skipped",
+      "frames": 0,
+      "total_frames": 0,
+      "fps": 0.0,
+      "elapsed": null
+    },
+    {
+      "name": "20261126_C1794.MP4",
+      "status": "skipped",
+      "frames": 0,
+      "total_frames": 0,
+      "fps": 0.0,
+      "elapsed": null
+    },
+    {
+      "name": "20261126_C1795.MP4",
+      "status": "skipped",
+      "frames": 0,
+      "total_frames": 0,
+      "fps": 0.0,
+      "elapsed": null
+    },
+    {
+      "name": "20261126_C1796.MP4",
+      "status": "skipped",
+      "frames": 0,
+      "total_frames": 0,
+      "fps": 0.0,
+      "elapsed": null
+    },
+    {
+      "name": "20261126_C1797.MP4",
+      "status": "skipped",
+      "frames": 0,
+      "total_frames": 0,
+      "fps": 0.0,
+      "elapsed": null
+    },
+    {
+      "name": "20261126_C1798.MP4",
+      "status": "skipped",
+      "frames": 0,
+      "total_frames": 0,
+      "fps": 0.0,
+      "elapsed": null
+    },
+    {
+      "name": "20261126_C1799.MP4",
+      "status": "skipped",
+      "frames": 0,
+      "total_frames": 0,
+      "fps": 0.0,
+      "elapsed": null
+    },
+    {
+      "name": "20261126_C1800.MP4",
+      "status": "skipped",
+      "frames": 0,
+      "total_frames": 0,
+      "fps": 0.0,
+      "elapsed": null
+    },
+    {
+      "name": "20261126_C1801.MP4",
+      "status": "skipped",
+      "frames": 0,
+      "total_frames": 0,
+      "fps": 0.0,
+      "elapsed": null
+    },
+    {
+      "name": "20261126_C1802.MP4",
+      "status": "skipped",
+      "frames": 0,
+      "total_frames": 0,
+      "fps": 0.0,
+      "elapsed": null
+    },
+    {
+      "name": "20261126_C1803.MP4",
+      "status": "skipped",
+      "frames": 0,
+      "total_frames": 0,
+      "fps": 0.0,
+      "elapsed": null
+    },
+    {
+      "name": "20261126_C1804.MP4",
+      "status": "skipped",
+      "frames": 0,
+      "total_frames": 0,
+      "fps": 0.0,
+      "elapsed": null
+    },
+    {
+      "name": "20261126_C1805.MP4",
+      "status": "skipped",
+      "frames": 0,
+      "total_frames": 0,
+      "fps": 0.0,
+      "elapsed": null
+    },
+    {
+      "name": "20261126_C1806.MP4",
+      "status": "skipped",
+      "frames": 0,
+      "total_frames": 0,
+      "fps": 0.0,
+      "elapsed": null
+    },
+    {
+      "name": "20261126_C1807.MP4",
+      "status": "skipped",
+      "frames": 0,
+      "total_frames": 0,
+      "fps": 0.0,
+      "elapsed": null
+    },
+    {
+      "name": "20261126_C1808.MP4",
+      "status": "skipped",
+      "frames": 0,
+      "total_frames": 0,
+      "fps": 0.0,
+      "elapsed": null
+    },
+    {
+      "name": "20261126_C1809.MP4",
+      "status": "skipped",
+      "frames": 0,
+      "total_frames": 0,
+      "fps": 0.0,
+      "elapsed": null
+    },
+    {
+      "name": "20261126_C1810.MP4",
+      "status": "skipped",
+      "frames": 0,
+      "total_frames": 0,
+      "fps": 0.0,
+      "elapsed": null
+    },
+    {
+      "name": "20261126_C1811.MP4",
+      "status": "skipped",
+      "frames": 0,
+      "total_frames": 0,
+      "fps": 0.0,
+      "elapsed": null
+    },
+    {
+      "name": "20261126_C1812.MP4",
+      "status": "skipped",
+      "frames": 0,
+      "total_frames": 0,
+      "fps": 0.0,
+      "elapsed": null
+    },
+    {
+      "name": "20261126_C1813.MP4",
+      "status": "skipped",
+      "frames": 0,
+      "total_frames": 0,
+      "fps": 0.0,
+      "elapsed": null
+    },
+    {
+      "name": "20261126_C1814.MP4",
+      "status": "skipped",
+      "frames": 0,
+      "total_frames": 0,
+      "fps": 0.0,
+      "elapsed": null
+    },
+    {
+      "name": "20261126_C1815.MP4",
+      "status": "skipped",
+      "frames": 0,
+      "total_frames": 0,
+      "fps": 0.0,
+      "elapsed": null
+    },
+    {
+      "name": "20261126_C1816.MP4",
+      "status": "skipped",
+      "frames": 0,
+      "total_frames": 0,
+      "fps": 0.0,
+      "elapsed": null
+    },
+    {
+      "name": "20261126_C1817.MP4",
+      "status": "skipped",
+      "frames": 0,
+      "total_frames": 0,
+      "fps": 0.0,
+      "elapsed": null
+    },
+    {
+      "name": "20261126_C1818.MP4",
+      "status": "skipped",
+      "frames": 0,
+      "total_frames": 0,
+      "fps": 0.0,
+      "elapsed": null
+    },
+    {
+      "name": "20261126_C1819.MP4",
+      "status": "skipped",
+      "frames": 0,
+      "total_frames": 0,
+      "fps": 0.0,
+      "elapsed": null
+    },
+    {
+      "name": "20261126_C1820.MP4",
+      "status": "skipped",
+      "frames": 0,
+      "total_frames": 0,
+      "fps": 0.0,
+      "elapsed": null
+    },
+    {
+      "name": "20261126_C1821.MP4",
+      "status": "skipped",
+      "frames": 0,
+      "total_frames": 0,
+      "fps": 0.0,
+      "elapsed": null
+    },
+    {
+      "name": "20261126_C1822.MP4",
+      "status": "skipped",
+      "frames": 0,
+      "total_frames": 0,
+      "fps": 0.0,
+      "elapsed": null
+    },
+    {
+      "name": "20261126_C1823.MP4",
+      "status": "skipped",
+      "frames": 0,
+      "total_frames": 0,
+      "fps": 0.0,
+      "elapsed": null
+    },
+    {
+      "name": "20261126_C1824.MP4",
+      "status": "skipped",
+      "frames": 0,
+      "total_frames": 0,
+      "fps": 0.0,
+      "elapsed": null
+    },
+    {
+      "name": "20261126_C1825.MP4",
+      "status": "skipped",
+      "frames": 0,
+      "total_frames": 0,
+      "fps": 0.0,
+      "elapsed": null
+    },
+    {
+      "name": "20261126_C1826.MP4",
+      "status": "skipped",
+      "frames": 0,
+      "total_frames": 0,
+      "fps": 0.0,
+      "elapsed": null
+    },
+    {
+      "name": "20261126_C1827.MP4",
+      "status": "skipped",
+      "frames": 0,
+      "total_frames": 0,
+      "fps": 0.0,
+      "elapsed": null
+    },
+    {
+      "name": "20261126_C1828.MP4",
+      "status": "skipped",
+      "frames": 0,
+      "total_frames": 0,
+      "fps": 0.0,
+      "elapsed": null
+    },
+    {
+      "name": "20261126_C1829.MP4",
+      "status": "skipped",
+      "frames": 0,
+      "total_frames": 0,
+      "fps": 0.0,
+      "elapsed": null
+    },
+    {
+      "name": "20261126_C1830.MP4",
+      "status": "skipped",
+      "frames": 0,
+      "total_frames": 0,
+      "fps": 0.0,
+      "elapsed": null
+    },
+    {
+      "name": "20261126_C1831.MP4",
+      "status": "skipped",
+      "frames": 0,
+      "total_frames": 0,
+      "fps": 0.0,
+      "elapsed": null
+    },
+    {
+      "name": "20261126_C1832.MP4",
+      "status": "skipped",
+      "frames": 0,
+      "total_frames": 0,
+      "fps": 0.0,
+      "elapsed": null
+    },
+    {
+      "name": "20261126_C1833.MP4",
+      "status": "skipped",
+      "frames": 0,
+      "total_frames": 0,
+      "fps": 0.0,
+      "elapsed": null
+    },
+    {
+      "name": "20261126_C1834.MP4",
+      "status": "skipped",
+      "frames": 0,
+      "total_frames": 0,
+      "fps": 0.0,
+      "elapsed": null
+    },
+    {
+      "name": "20261126_C1835.MP4",
+      "status": "skipped",
+      "frames": 0,
+      "total_frames": 0,
+      "fps": 0.0,
+      "elapsed": null
+    },
+    {
+      "name": "20261126_C1836.MP4",
+      "status": "skipped",
+      "frames": 0,
+      "total_frames": 0,
+      "fps": 0.0,
+      "elapsed": null
+    },
+    {
+      "name": "20261126_C1837.MP4",
+      "status": "skipped",
+      "frames": 0,
+      "total_frames": 0,
+      "fps": 0.0,
+      "elapsed": null
+    },
+    {
+      "name": "20261126_C1838.MP4",
+      "status": "skipped",
+      "frames": 0,
+      "total_frames": 0,
+      "fps": 0.0,
+      "elapsed": null
+    },
+    {
+      "name": "20261126_C1839.MP4",
+      "status": "skipped",
+      "frames": 0,
+      "total_frames": 0,
+      "fps": 0.0,
+      "elapsed": null
+    },
+    {
+      "name": "20261126_C1840.MP4",
+      "status": "skipped",
+      "frames": 0,
+      "total_frames": 0,
+      "fps": 0.0,
+      "elapsed": null
+    },
+    {
+      "name": "20261126_C1841.MP4",
+      "status": "skipped",
+      "frames": 0,
+      "total_frames": 0,
+      "fps": 0.0,
+      "elapsed": null
+    },
+    {
+      "name": "20261126_C1842.MP4",
+      "status": "skipped",
+      "frames": 0,
+      "total_frames": 0,
+      "fps": 0.0,
+      "elapsed": null
+    },
+    {
+      "name": "20261126_C1843.MP4",
+      "status": "skipped",
+      "frames": 0,
+      "total_frames": 0,
+      "fps": 0.0,
+      "elapsed": null
+    },
+    {
+      "name": "20261126_C1844.MP4",
+      "status": "skipped",
+      "frames": 0,
+      "total_frames": 0,
+      "fps": 0.0,
+      "elapsed": null
+    }
+  ],
+  "leading_frame_warnings": 53,
+  "drop_3_events": 106,
+  "drop_2_events": 0,
+  "unexpected_drop_events": [],
+  "idempotency": {
+    "rc": 0,
+    "elapsed_sec": 15.8,
+    "skipped": 53,
+    "changed": 0
+  }
+}

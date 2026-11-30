@@ -1,0 +1,4 @@
+{"experiment":"single-pass multi-output ffmpeg audio decode (KTS_BATCH_AUDIO_DECODE=1)",
+ "result":"REJECTED / default disabled: bundled tools/ffmpeg.exe wrote decoded_0..2 only ~181 MB (~945 s) while decoded_3 was full 923 MB; channel sync then used a truncated anchor and failed basic validation (MODIFIED 1). Manual WinGet ffmpeg with the same command produced full files.",
+ "evidence":["decode_debug.txt: decoded sizes 181470208,181543936,181564416,923002080","run.log: frame-parallel 9450 frames, CHECK-FAIL MODIFIED 1"],
+ "conclusion":"Current bundled ffmpeg multi-output path is not reliable for 4 mono streams; per-stream decode (~12-17 s decode_health) has no huge bottleneck. Batch path remains default off; return to the original CUDA GPU optimization goal."}

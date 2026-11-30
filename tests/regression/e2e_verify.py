@@ -1,6 +1,10 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Independent verification of a transparent-mode output container.
+"""Independent verification of a `--remux --channel-sync` output container.
+
+v0.9.24: the transparent mode was removed; remux always rebuilds the container
+(no byte-identical copy branch), so this verifier checks structure/streams/
+residuals of the rebuilt container rather than a byte copy.
 
 Deliberately does **not** call the code under test for the facts that matter:
 

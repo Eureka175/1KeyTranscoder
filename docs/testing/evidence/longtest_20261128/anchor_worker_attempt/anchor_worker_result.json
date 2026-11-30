@@ -1,0 +1,20 @@
+{
+  "experiment": "anchor estimation CPU topology: est_worker_cap 16 vs 12; shared frame pool across targets",
+  "result": "REJECTED: no anchor-stage gain",
+  "cap12_control": {
+    "anchor_estimation_s": 30.326,
+    "stereo_bind_s": 19.281,
+    "wall_s": 83.441
+  },
+  "cap16": {
+    "anchor_estimation_s": 30.282,
+    "stereo_bind_s": 20.646,
+    "wall_s": 82.461
+  },
+  "shared_pool": {
+    "anchor_estimation_s": 31.562,
+    "wall_s": 85.853,
+    "sha": "281adbd0afb78b7fd10535f4d449203b3fdbf50371c1336fd146b1283d03de87"
+  },
+  "conclusion": "Anchor is already CPU-saturated with 12 frame workers + 4 stereo workers; cap16 and shared pool do not reduce anchor_estimation and can add contention. Reverted."
+}

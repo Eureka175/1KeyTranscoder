@@ -325,6 +325,11 @@ def _filters_for_plan(
 
     transfer = plan.transfer
     base = list(transfer.filters) if transfer is not None else []
+    if plan.needs_format_conversion:
+        # The GPU transfer already converts chroma/bit depth; keep that chain
+        # intact and do the resize after download rather than asking the
+        # scale filter to both resize and emit a non-surface pixel format.
+        return ["-vf", ",".join(base + [_software_scale_filter(resize)])]
     fmt = (
         transfer.format if transfer is not None and transfer.format
         else plan.target_format
@@ -369,7 +374,14 @@ class Transfer:
         return f"transfer {kind}: {','.join(self.filters)} -> {self.format}"
 
 
-def _transfer_candidates(hwaccel: str, surface: str, target: str) -> list[Transfer]:
+def _transfer_candidates(
+    hwaccel: str,
+    surface: str,
+    target: str,
+    *,
+    out_surface: str | None = None,
+    out_target: str | None = None,
+) -> list[Transfer]:
     """Routes to try, in preference order.
 
     Direct download first: it is the cheapest and the only one that involves
@@ -377,8 +389,29 @@ def _transfer_candidates(hwaccel: str, surface: str, target: str) -> list[Transf
     fallback, and it is deliberately asked to produce ``target`` (the format
     the encoder wants) rather than the nominal surface format, so a 4:2:2
     source stays 4:2:2 instead of being silently subsampled.
+
+    When the requested output format differs from the source format (e.g.
+    10-bit 4:2:0 -> 8-bit 4:2:0), only device-side conversion routes are
+    offered.  Letting a source-format download through would push the
+    chroma/bit conversion back into FFmpeg's CPU swscale, defeating the point.
     """
     out: list[Transfer] = []
+    if out_target and (out_target != target or out_surface != surface):
+        scale = _SCALE_FILTER.get(hwaccel)
+        if scale and out_surface:
+            chain = [
+                f"{scale}=format={out_surface}",
+                f"hwdownload,format={out_surface}",
+            ]
+            if out_surface != out_target:
+                # P010/NV12 system frames are not planar yuv420p10le/yuv420p;
+                # this last software step only changes the memory layout (no
+                # chroma resampling or bit-depth work remains).
+                chain.append(f"format={out_target}")
+            out.append(Transfer(
+                format=out_target, filters=chain, direct=False,
+            ))
+        return out
     for fmt in dict.fromkeys([surface, target]):
         out.append(Transfer(
             format=fmt,
@@ -403,6 +436,7 @@ def resolve_transfer(
     ffmpeg: Path, hwaccel: str, index: int, decoder: str, codec: str,
     chroma: str, depth: int, *, work_dir: Path | None = None,
     caps: "HwDecodeCaps | None" = None,
+    out_chroma: str | None = None, out_depth: int | None = None,
 ) -> tuple[Transfer | None, Probe]:
     """Find a working surface -> CPU transfer for this combination.
 
@@ -415,8 +449,15 @@ def resolve_transfer(
     if target is None or surface is None:
         return None, Probe(ST_UNAVAILABLE, value=False,
                            detail=f"no format mapping for {chroma}/{depth}bit")
+    out_target = planar_format(out_chroma, out_depth) if out_chroma else target
+    out_surface = surface_format(out_chroma, out_depth) if out_chroma else surface
+    if out_target is None or out_surface is None:
+        return None, Probe(ST_UNAVAILABLE, value=False,
+                           detail=f"no hardware conversion mapping for "
+                                  f"{out_chroma}/{out_depth}bit output")
 
-    cache_key = ("transfer", hwaccel, index, codec, chroma, int(depth))
+    cache_key = ("transfer", hwaccel, index, codec, chroma, int(depth),
+                 out_chroma or "", int(out_depth or 0))
     if caps is not None:
         cached = caps.acceptance.get(cache_key)
         if cached is not None and cached.status == ST_MEASURED:
@@ -434,7 +475,10 @@ def resolve_transfer(
 
     spec = _device_spec(hwaccel, index)
     attempts: list[str] = []
-    for cand in _transfer_candidates(hwaccel, surface, target):
+    for cand in _transfer_candidates(
+            hwaccel, surface, target,
+            out_surface=out_surface, out_target=out_target,
+    ):
         rc, out = _run([
             str(ffmpeg), "-hide_banner", "-v", "error",
             "-init_hw_device", spec,
@@ -846,6 +890,8 @@ def plan_decode(
     probe_work_dir: Path | None = None,
     allow_probe: bool = True,
     memo: dict | None = None,
+    out_chroma: str | None = None,
+    out_depth: int | None = None,
 ) -> DecodePlan:
     """Choose the decode route for one input. Hardware first, always.
 
@@ -855,11 +901,22 @@ def plan_decode(
     ``memo`` carries runtime-discovered facts across files in one run so a
     device/combination that failed during execution is not re-attempted for
     every subsequent file.
+
+    ``out_chroma``/``out_depth`` describe the encoder's target format.  When
+    they differ from the source format the plan resolves a **device-side**
+    chroma/bit-depth conversion (scale_cuda / vpp_qsv) so the conversion does
+    not fall back to CPU swscale after hwdownload.
     """
     if ffmpeg is None or caps is None:
         return plan_software(
             "no_ffmpeg_caps",
             "FFmpeg capability snapshot unavailable; using software decode",
+        )
+    _force_sw = (os.environ.get("KTS_FFMPEG_HWDECODE") or "").strip().lower()
+    if _force_sw in ("off", "0", "sw", "software"):
+        return plan_software(
+            "forced_off",
+            "KTS_FFMPEG_HWDECODE=off; software decode/conversion forced",
         )
 
     target = planar_format(chroma, depth)
@@ -867,6 +924,16 @@ def plan_decode(
         return plan_software(
             "format_unmapped",
             f"{chroma}/{depth}bit has no mapped planar output format",
+        )
+    out_target = planar_format(out_chroma, out_depth) if out_chroma else target
+    out_surface = (
+        surface_format(out_chroma, out_depth) if out_chroma else
+        surface_format(chroma, depth))
+    if out_target is None or out_surface is None:
+        return plan_software(
+            "format_unmapped",
+            f"{out_chroma}/{out_depth}bit has no mapped hardware-conversion "
+            f"output format",
         )
 
     surface = surface_format(chroma, depth)
@@ -942,6 +1009,7 @@ def plan_decode(
                 transfer, transfer_probe = resolve_transfer(
                     ffmpeg, hwaccel, idx, decoder, codec, chroma, depth,
                     work_dir=probe_work_dir, caps=caps,
+                    out_chroma=out_chroma, out_depth=out_depth,
                 )
             if transfer is None:
                 rejections.append(
@@ -955,7 +1023,7 @@ def plan_decode(
                 substrate=SUBSTRATE_FFMPEG_HW,
                 decoder=decoder, hwaccel=hwaccel,
                 device=_device_spec(hwaccel, idx), device_index=idx,
-                surface_format=surface, target_format=target,
+                surface_format=surface, target_format=out_target,
                 codec=codec, chroma=chroma, depth=int(depth),
                 transfer=transfer,
                 reason="hardware_compatible",
@@ -967,8 +1035,15 @@ def plan_decode(
                     f"hardware decode needs a device-side format conversion "
                     f"({' ,'.join(transfer.filters)}) before encoding"
                 )
-            if transfer.format != target:
+            if out_target != target:
                 plan.needs_format_conversion = True
+                plan.warnings.append(
+                    f"output format conversion {chroma}/{depth}bit -> "
+                    f"{out_chroma}/{out_depth}bit is performed on the GPU "
+                    f"({' ,'.join(transfer.filters)}) before hwdownload")
+            elif transfer.format != out_target:
+                plan.needs_format_conversion = True
+
             return plan
 
     return plan_software(

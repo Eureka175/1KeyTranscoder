@@ -1,0 +1,487 @@
+{
+  "mode": "remux",
+  "input": "F:\\Pictures\\2026\\202611\\20261122扫街",
+  "output": "F:\\1KeyTranscoder\\work\\remux_street_20261122",
+  "files": 53,
+  "failed": 0,
+  "xml_sidecars": 53,
+  "results": [
+    {
+      "source": "F:\\Pictures\\2026\\202611\\20261122扫街\\20261122_C1738.MP4",
+      "output": "F:\\1KeyTranscoder\\work\\remux_street_20261122\\20261122_C1738.MP4",
+      "status": "done",
+      "source_bytes": 402806863,
+      "output_bytes": 357459719,
+      "saved_bytes": 45347144,
+      "elapsed_sec": 9.167
+    },
+    {
+      "source": "F:\\Pictures\\2026\\202611\\20261122扫街\\20261122_C1739.MP4",
+      "output": "F:\\1KeyTranscoder\\work\\remux_street_20261122\\20261122_C1739.MP4",
+      "status": "done",
+      "source_bytes": 268586191,
+      "output_bytes": 251750036,
+      "saved_bytes": 16836155,
+      "elapsed_sec": 6.342
+    },
+    {
+      "source": "F:\\Pictures\\2026\\202611\\20261122扫街\\20261122_C1740.MP4",
+      "output": "F:\\1KeyTranscoder\\work\\remux_street_20261122\\20261122_C1740.MP4",
+      "status": "done",
+      "source_bytes": 268585779,
+      "output_bytes": 238058222,
+      "saved_bytes": 30527557,
+      "elapsed_sec": 6.644
+    },
+    {
+      "source": "F:\\Pictures\\2026\\202611\\20261122扫街\\20261122_C1741.MP4",
+      "output": "F:\\1KeyTranscoder\\work\\remux_street_20261122\\20261122_C1741.MP4",
+      "status": "done",
+      "source_bytes": 335695791,
+      "output_bytes": 278396382,
+      "saved_bytes": 57299409,
+      "elapsed_sec": 6.649
+    },
+    {
+      "source": "F:\\Pictures\\2026\\202611\\20261122扫街\\20261122_C1742.MP4",
+      "output": "F:\\1KeyTranscoder\\work\\remux_street_20261122\\20261122_C1742.MP4",
+      "status": "done",
+      "source_bytes": 201475119,
+      "output_bytes": 172638837,
+      "saved_bytes": 28836282,
+      "elapsed_sec": 5.414
+    },
+    {
+      "source": "F:\\Pictures\\2026\\202611\\20261122扫街\\20261122_C1743.MP4",
+      "output": "F:\\1KeyTranscoder\\work\\remux_street_20261122\\20261122_C1743.MP4",
+      "status": "done",
+      "source_bytes": 201475443,
+      "output_bytes": 185263050,
+      "saved_bytes": 16212393,
+      "elapsed_sec": 4.976
+    },
+    {
+      "source": "F:\\Pictures\\2026\\202611\\20261122扫街\\20261122_C1744.MP4",
+      "output": "F:\\1KeyTranscoder\\work\\remux_street_20261122\\20261122_C1744.MP4",
+      "status": "done",
+      "source_bytes": 402806451,
+      "output_bytes": 343205417,
+      "saved_bytes": 59601034,
+      "elapsed_sec": 7.712
+    },
+    {
+      "source": "F:\\Pictures\\2026\\202611\\20261122扫街\\20261122_C1745.MP4",
+      "output": "F:\\1KeyTranscoder\\work\\remux_street_20261122\\20261122_C1745.MP4",
+      "status": "done",
+      "source_bytes": 335696527,
+      "output_bytes": 305265795,
+      "saved_bytes": 30430732,
+      "elapsed_sec": 6.855
+    },
+    {
+      "source": "F:\\Pictures\\2026\\202611\\20261122扫街\\20261122_C1746.MP4",
+      "output": "F:\\1KeyTranscoder\\work\\remux_street_20261122\\20261122_C1746.MP4",
+      "status": "done",
+      "source_bytes": 335696851,
+      "output_bytes": 317450476,
+      "saved_bytes": 18246375,
+      "elapsed_sec": 7.536
+    },
+    {
+      "source": "F:\\Pictures\\2026\\202611\\20261122扫街\\20261122_C1747.MP4",
+      "output": "F:\\1KeyTranscoder\\work\\remux_street_20261122\\20261122_C1747.MP4",
+      "status": "done",
+      "source_bytes": 335695791,
+      "output_bytes": 278137450,
+      "saved_bytes": 57558341,
+      "elapsed_sec": 6.49
+    },
+    {
+      "source": "F:\\Pictures\\2026\\202611\\20261122扫街\\20261122_C1748.MP4",
+      "output": "F:\\1KeyTranscoder\\work\\remux_street_20261122\\20261122_C1748.MP4",
+      "status": "done",
+      "source_bytes": 402806451,
+      "output_bytes": 344213210,
+      "saved_bytes": 58593241,
+      "elapsed_sec": 6.671
+    },
+    {
+      "source": "F:\\Pictures\\2026\\202611\\20261122扫街\\20261122_C1749.MP4",
+      "output": "F:\\1KeyTranscoder\\work\\remux_street_20261122\\20261122_C1749.MP4",
+      "status": "done",
+      "source_bytes": 872582485,
+      "output_bytes": 845048722,
+      "saved_bytes": 27533763,
+      "elapsed_sec": 13.328
+    },
+    {
+      "source": "F:\\Pictures\\2026\\202611\\20261122扫街\\20261122_C1750.MP4",
+      "output": "F:\\1KeyTranscoder\\work\\remux_street_20261122\\20261122_C1750.MP4",
+      "status": "done",
+      "source_bytes": 469917523,
+      "output_bytes": 422875975,
+      "saved_bytes": 47041548,
+      "elapsed_sec": 7.57
+    },
+    {
+      "source": "F:\\Pictures\\2026\\202611\\20261122扫街\\20261122_C1751.MP4",
+      "output": "F:\\1KeyTranscoder\\work\\remux_street_20261122\\20261122_C1751.MP4",
+      "status": "done",
+      "source_bytes": 537027861,
+      "output_bytes": 475333152,
+      "saved_bytes": 61694709,
+      "elapsed_sec": 8.237
+    },
+    {
+      "source": "F:\\Pictures\\2026\\202611\\20261122扫街\\20261122_C1752.MP4",
+      "output": "F:\\1KeyTranscoder\\work\\remux_street_20261122\\20261122_C1752.MP4",
+      "status": "done",
+      "source_bytes": 201475119,
+      "output_bytes": 173195383,
+      "saved_bytes": 28279736,
+      "elapsed_sec": 4.236
+    },
+    {
+      "source": "F:\\Pictures\\2026\\202611\\20261122扫街\\20261122_C1753.MP4",
+      "output": "F:\\1KeyTranscoder\\work\\remux_street_20261122\\20261122_C1753.MP4",
+      "status": "done",
+      "source_bytes": 201475119,
+      "output_bytes": 172848712,
+      "saved_bytes": 28626407,
+      "elapsed_sec": 4.517
+    },
+    {
+      "source": "F:\\Pictures\\2026\\202611\\20261122扫街\\20261122_C1754.MP4",
+      "output": "F:\\1KeyTranscoder\\work\\remux_street_20261122\\20261122_C1754.MP4",
+      "status": "done",
+      "source_bytes": 201475119,
+      "output_bytes": 172823612,
+      "saved_bytes": 28651507,
+      "elapsed_sec": 4.929
+    },
+    {
+      "source": "F:\\Pictures\\2026\\202611\\20261122扫街\\20261122_C1755.MP4",
+      "output": "F:\\1KeyTranscoder\\work\\remux_street_20261122\\20261122_C1755.MP4",
+      "status": "done",
+      "source_bytes": 604138933,
+      "output_bytes": 555156686,
+      "saved_bytes": 48982247,
+      "elapsed_sec": 10.212
+    },
+    {
+      "source": "F:\\Pictures\\2026\\202611\\20261122扫街\\20261122_C1756.MP4",
+      "output": "F:\\1KeyTranscoder\\work\\remux_street_20261122\\20261122_C1756.MP4",
+      "status": "done",
+      "source_bytes": 335695791,
+      "output_bytes": 278514769,
+      "saved_bytes": 57181022,
+      "elapsed_sec": 7.063
+    },
+    {
+      "source": "F:\\Pictures\\2026\\202611\\20261122扫街\\20261122_C1757.MP4",
+      "output": "F:\\1KeyTranscoder\\work\\remux_street_20261122\\20261122_C1757.MP4",
+      "status": "done",
+      "source_bytes": 402807923,
+      "output_bytes": 396038386,
+      "saved_bytes": 6769537,
+      "elapsed_sec": 8.535
+    },
+    {
+      "source": "F:\\Pictures\\2026\\202611\\20261122扫街\\20261122_C1758.MP4",
+      "output": "F:\\1KeyTranscoder\\work\\remux_street_20261122\\20261122_C1758.MP4",
+      "status": "done",
+      "source_bytes": 335696851,
+      "output_bytes": 316591018,
+      "saved_bytes": 19105833,
+      "elapsed_sec": 6.312
+    },
+    {
+      "source": "F:\\Pictures\\2026\\202611\\20261122扫街\\20261122_C1759.MP4",
+      "output": "F:\\1KeyTranscoder\\work\\remux_street_20261122\\20261122_C1759.MP4",
+      "status": "done",
+      "source_bytes": 268586191,
+      "output_bytes": 251834754,
+      "saved_bytes": 16751437,
+      "elapsed_sec": 6.751
+    },
+    {
+      "source": "F:\\Pictures\\2026\\202611\\20261122扫街\\20261122_C1760.MP4",
+      "output": "F:\\1KeyTranscoder\\work\\remux_street_20261122\\20261122_C1760.MP4",
+      "status": "done",
+      "source_bytes": 134364783,
+      "output_bytes": 119921005,
+      "saved_bytes": 14443778,
+      "elapsed_sec": 5.526
+    },
+    {
+      "source": "F:\\Pictures\\2026\\202611\\20261122扫街\\20261122_C1761.MP4",
+      "output": "F:\\1KeyTranscoder\\work\\remux_street_20261122\\20261122_C1761.MP4",
+      "status": "done",
+      "source_bytes": 335696527,
+      "output_bytes": 304757677,
+      "saved_bytes": 30938850,
+      "elapsed_sec": 6.987
+    },
+    {
+      "source": "F:\\Pictures\\2026\\202611\\20261122扫街\\20261122_C1762.MP4",
+      "output": "F:\\1KeyTranscoder\\work\\remux_street_20261122\\20261122_C1762.MP4",
+      "status": "done",
+      "source_bytes": 335696527,
+      "output_bytes": 305290792,
+      "saved_bytes": 30405735,
+      "elapsed_sec": 6.635
+    },
+    {
+      "source": "F:\\Pictures\\2026\\202611\\20261122扫街\\20261122_C1763.MP4",
+      "output": "F:\\1KeyTranscoder\\work\\remux_street_20261122\\20261122_C1763.MP4",
+      "status": "done",
+      "source_bytes": 1141025486,
+      "output_bytes": 1109269467,
+      "saved_bytes": 31756019,
+      "elapsed_sec": 17.415
+    },
+    {
+      "source": "F:\\Pictures\\2026\\202611\\20261122扫街\\20261122_C1764.MP4",
+      "output": "F:\\1KeyTranscoder\\work\\remux_street_20261122\\20261122_C1764.MP4",
+      "status": "done",
+      "source_bytes": 1476579164,
+      "output_bytes": 1439546068,
+      "saved_bytes": 37033096,
+      "elapsed_sec": 19.087
+    },
+    {
+      "source": "F:\\Pictures\\2026\\202611\\20261122扫街\\20261122_C1765.MP4",
+      "output": "F:\\1KeyTranscoder\\work\\remux_street_20261122\\20261122_C1765.MP4",
+      "status": "done",
+      "source_bytes": 134363635,
+      "output_bytes": 80379170,
+      "saved_bytes": 53984465,
+      "elapsed_sec": 3.833
+    },
+    {
+      "source": "F:\\Pictures\\2026\\202611\\20261122扫街\\20261122_C1766.MP4",
+      "output": "F:\\1KeyTranscoder\\work\\remux_street_20261122\\20261122_C1766.MP4",
+      "status": "done",
+      "source_bytes": 402806451,
+      "output_bytes": 344099772,
+      "saved_bytes": 58706679,
+      "elapsed_sec": 7.26
+    },
+    {
+      "source": "F:\\Pictures\\2026\\202611\\20261122扫街\\20261122_C1767.MP4",
+      "output": "F:\\1KeyTranscoder\\work\\remux_street_20261122\\20261122_C1767.MP4",
+      "status": "done",
+      "source_bytes": 671249454,
+      "output_bytes": 606644336,
+      "saved_bytes": 64605118,
+      "elapsed_sec": 10.199
+    },
+    {
+      "source": "F:\\Pictures\\2026\\202611\\20261122扫街\\20261122_C1768.MP4",
+      "output": "F:\\1KeyTranscoder\\work\\remux_street_20261122\\20261122_C1768.MP4",
+      "status": "done",
+      "source_bytes": 268585640,
+      "output_bytes": 225184113,
+      "saved_bytes": 43401527,
+      "elapsed_sec": 5.932
+    },
+    {
+      "source": "F:\\Pictures\\2026\\202611\\20261122扫街\\20261122_C1769.MP4",
+      "output": "F:\\1KeyTranscoder\\work\\remux_street_20261122\\20261122_C1769.MP4",
+      "status": "done",
+      "source_bytes": 604139345,
+      "output_bytes": 568028845,
+      "saved_bytes": 36110500,
+      "elapsed_sec": 9.668
+    },
+    {
+      "source": "F:\\Pictures\\2026\\202611\\20261122扫街\\20261122_C1770.MP4",
+      "output": "F:\\1KeyTranscoder\\work\\remux_street_20261122\\20261122_C1770.MP4",
+      "status": "done",
+      "source_bytes": 469918673,
+      "output_bytes": 462624702,
+      "saved_bytes": 7293971,
+      "elapsed_sec": 7.915
+    },
+    {
+      "source": "F:\\Pictures\\2026\\202611\\20261122扫街\\20261122_C1771.MP4",
+      "output": "F:\\1KeyTranscoder\\work\\remux_street_20261122\\20261122_C1771.MP4",
+      "status": "done",
+      "source_bytes": 469917523,
+      "output_bytes": 422056658,
+      "saved_bytes": 47860865,
+      "elapsed_sec": 8.22
+    },
+    {
+      "source": "F:\\Pictures\\2026\\202611\\20261122扫街\\20261122_C1772.MP4",
+      "output": "F:\\1KeyTranscoder\\work\\remux_street_20261122\\20261122_C1772.MP4",
+      "status": "done",
+      "source_bytes": 537029333,
+      "output_bytes": 527569674,
+      "saved_bytes": 9459659,
+      "elapsed_sec": 10.673
+    },
+    {
+      "source": "F:\\Pictures\\2026\\202611\\20261122扫街\\20261122_C1773.MP4",
+      "output": "F:\\1KeyTranscoder\\work\\remux_street_20261122\\20261122_C1773.MP4",
+      "status": "done",
+      "source_bytes": 268585640,
+      "output_bytes": 225390643,
+      "saved_bytes": 43194997,
+      "elapsed_sec": 5.905
+    },
+    {
+      "source": "F:\\Pictures\\2026\\202611\\20261122扫街\\20261122_C1774.MP4",
+      "output": "F:\\1KeyTranscoder\\work\\remux_street_20261122\\20261122_C1774.MP4",
+      "status": "done",
+      "source_bytes": 402806636,
+      "output_bytes": 343481707,
+      "saved_bytes": 59324929,
+      "elapsed_sec": 7.541
+    },
+    {
+      "source": "F:\\Pictures\\2026\\202611\\20261122扫街\\20261122_C1775.MP4",
+      "output": "F:\\1KeyTranscoder\\work\\remux_street_20261122\\20261122_C1775.MP4",
+      "status": "done",
+      "source_bytes": 268586191,
+      "output_bytes": 251817285,
+      "saved_bytes": 16768906,
+      "elapsed_sec": 4.945
+    },
+    {
+      "source": "F:\\Pictures\\2026\\202611\\20261122扫街\\20261122_C1776.MP4",
+      "output": "F:\\1KeyTranscoder\\work\\remux_street_20261122\\20261122_C1776.MP4",
+      "status": "done",
+      "source_bytes": 201474707,
+      "output_bytes": 158338153,
+      "saved_bytes": 43136554,
+      "elapsed_sec": 4.697
+    },
+    {
+      "source": "F:\\Pictures\\2026\\202611\\20261122扫街\\20261122_C1777.MP4",
+      "output": "F:\\1KeyTranscoder\\work\\remux_street_20261122\\20261122_C1777.MP4",
+      "status": "done",
+      "source_bytes": 201474383,
+      "output_bytes": 146545940,
+      "saved_bytes": 54928443,
+      "elapsed_sec": 4.365
+    },
+    {
+      "source": "F:\\Pictures\\2026\\202611\\20261122扫街\\20261122_C1778.MP4",
+      "output": "F:\\1KeyTranscoder\\work\\remux_street_20261122\\20261122_C1778.MP4",
+      "status": "done",
+      "source_bytes": 268586700,
+      "output_bytes": 264803531,
+      "saved_bytes": 3783169,
+      "elapsed_sec": 6.697
+    },
+    {
+      "source": "F:\\Pictures\\2026\\202611\\20261122扫街\\20261122_C1779.MP4",
+      "output": "F:\\1KeyTranscoder\\work\\remux_street_20261122\\20261122_C1779.MP4",
+      "status": "done",
+      "source_bytes": 201475119,
+      "output_bytes": 172532304,
+      "saved_bytes": 28942815,
+      "elapsed_sec": 5.338
+    },
+    {
+      "source": "F:\\Pictures\\2026\\202611\\20261122扫街\\20261122_C1780.MP4",
+      "output": "F:\\1KeyTranscoder\\work\\remux_street_20261122\\20261122_C1780.MP4",
+      "status": "done",
+      "source_bytes": 268585779,
+      "output_bytes": 237786814,
+      "saved_bytes": 30798965,
+      "elapsed_sec": 6.205
+    },
+    {
+      "source": "F:\\Pictures\\2026\\202611\\20261122扫街\\20261122_C1781.MP4",
+      "output": "F:\\1KeyTranscoder\\work\\remux_street_20261122\\20261122_C1781.MP4",
+      "status": "done",
+      "source_bytes": 134364783,
+      "output_bytes": 120063477,
+      "saved_bytes": 14301306,
+      "elapsed_sec": 5.301
+    },
+    {
+      "source": "F:\\Pictures\\2026\\202611\\20261122扫街\\20261122_C1782.MP4",
+      "output": "F:\\1KeyTranscoder\\work\\remux_street_20261122\\20261122_C1782.MP4",
+      "status": "done",
+      "source_bytes": 268586515,
+      "output_bytes": 264301672,
+      "saved_bytes": 4284843,
+      "elapsed_sec": 6.803
+    },
+    {
+      "source": "F:\\Pictures\\2026\\202611\\20261122扫街\\20261122_C1783.MP4",
+      "output": "F:\\1KeyTranscoder\\work\\remux_street_20261122\\20261122_C1783.MP4",
+      "status": "done",
+      "source_bytes": 268585779,
+      "output_bytes": 238039366,
+      "saved_bytes": 30546413,
+      "elapsed_sec": 5.388
+    },
+    {
+      "source": "F:\\Pictures\\2026\\202611\\20261122扫街\\20261122_C1784.MP4",
+      "output": "F:\\1KeyTranscoder\\work\\remux_street_20261122\\20261122_C1784.MP4",
+      "status": "done",
+      "source_bytes": 335696527,
+      "output_bytes": 304372651,
+      "saved_bytes": 31323876,
+      "elapsed_sec": 7.277
+    },
+    {
+      "source": "F:\\Pictures\\2026\\202611\\20261122扫街\\20261122_C1785.MP4",
+      "output": "F:\\1KeyTranscoder\\work\\remux_street_20261122\\20261122_C1785.MP4",
+      "status": "done",
+      "source_bytes": 201475443,
+      "output_bytes": 185363218,
+      "saved_bytes": 16112225,
+      "elapsed_sec": 5.035
+    },
+    {
+      "source": "F:\\Pictures\\2026\\202611\\20261122扫街\\20261122_C1786.MP4",
+      "output": "F:\\1KeyTranscoder\\work\\remux_street_20261122\\20261122_C1786.MP4",
+      "status": "done",
+      "source_bytes": 134364783,
+      "output_bytes": 119809183,
+      "saved_bytes": 14555600,
+      "elapsed_sec": 5.09
+    },
+    {
+      "source": "F:\\Pictures\\2026\\202611\\20261122扫街\\20261122_C1787.MP4",
+      "output": "F:\\1KeyTranscoder\\work\\remux_street_20261122\\20261122_C1787.MP4",
+      "status": "done",
+      "source_bytes": 268585455,
+      "output_bytes": 225536304,
+      "saved_bytes": 43049151,
+      "elapsed_sec": 6.319
+    },
+    {
+      "source": "F:\\Pictures\\2026\\202611\\20261122扫街\\20261122_C1788.MP4",
+      "output": "F:\\1KeyTranscoder\\work\\remux_street_20261122\\20261122_C1788.MP4",
+      "status": "done",
+      "source_bytes": 268586515,
+      "output_bytes": 264342052,
+      "saved_bytes": 4244463,
+      "elapsed_sec": 5.957
+    },
+    {
+      "source": "F:\\Pictures\\2026\\202611\\20261122扫街\\20261122_C1789.MP4",
+      "output": "F:\\1KeyTranscoder\\work\\remux_street_20261122\\20261122_C1789.MP4",
+      "status": "done",
+      "source_bytes": 402807187,
+      "output_bytes": 369504534,
+      "saved_bytes": 33302653,
+      "elapsed_sec": 6.582
+    },
+    {
+      "source": "F:\\Pictures\\2026\\202611\\20261122扫街\\20261122_C1790.MP4",
+      "output": "F:\\1KeyTranscoder\\work\\remux_street_20261122\\20261122_C1790.MP4",
+      "status": "done",
+      "source_bytes": 402806451,
+      "output_bytes": 343045984,
+      "saved_bytes": 59760467,
+      "elapsed_sec": 7.096
+    }
+  ]
+}

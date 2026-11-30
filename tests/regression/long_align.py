@@ -38,7 +38,7 @@ from scipy import signal
 REPO = Path(r"F:\1KeyTranscoder")
 sys.path.insert(0, str(REPO))
 
-import archive_repair as ar                       # noqa: E402
+from scripts import archive_repair as ar          # noqa: E402
 
 SR = 48000
 PCM = Path(r"E:\1kt_scratch\pcm")

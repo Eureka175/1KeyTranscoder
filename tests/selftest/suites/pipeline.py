@@ -58,7 +58,7 @@ def l3_pipeline() -> None:
     out = OUT_DIR / "c3_dji_qsv_aligned"
     rc, _ = _run_1kt(cases["dji"], out,
                      "--encoder", "qsv", "--preset", "hq",
-                     "--config", str(ROOT / "qsv_aligned.json"),
+                     "--config", str(ROOT / "configs" / "qsv_aligned.json"),
                      "--check", "basic", "--jobs", "1")
     final = out / "DJI_20260830095031_0009_D.MP4"
     expect("C3_dji_qsv_aligned", rc == 0 and final.is_file(), f"rc={rc}")

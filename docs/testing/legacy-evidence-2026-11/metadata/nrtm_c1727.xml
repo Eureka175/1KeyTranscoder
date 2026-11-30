@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<NonRealTimeMeta xmlns="urn:schemas-professionalDisc:nonRealTimeMeta:ver.2.20" xmlns:lib="urn:schemas-professionalDisc:lib:ver.2.10" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" lastUpdate="2026-11-21T15:45:22+08:00">
+	<TargetMaterial umidRef="060A2B340101010501010D4313000000F3119552651306DF0C802FFFFE47A0F1"/>
+	<Duration value="3030"/>
+	<LtcChangeTable tcFps="30" halfStep="true">
+		<LtcChange frameCount="0" value="49073123" status="increment"/>
+		<LtcChange frameCount="3029" value="63D73123" status="end"/>
+	</LtcChangeTable>
+	<CreationDate value="2026-11-21T15:44:31+08:00"/>
+	<KlvPacketTable>
+		<KlvPacket key="060E2B34010101050301020A02000000" frameCount="0" lengthValue="095F5265635374617274" status="spot"/>
+	</KlvPacketTable>
+	<VideoFormat>
+		<VideoRecPort port="DIRECT"/>
+		<VideoFrame videoCodec="HEVC_3840_2160_M42210P@L51HT" captureFps="59.94p" formatFps="59.94p"/>
+		<VideoLayout pixel="3840" numOfVerticalLine="2160" aspectRatio="16:9"/>
+	</VideoFormat>
+	<AudioFormat numOfChannel="2">
+		<AudioRecPort port="DIRECT" audioCodec="LPCM16" trackDst="CH1"/>
+		<AudioRecPort port="DIRECT" audioCodec="LPCM16" trackDst="CH2"/>
+	</AudioFormat>
+	<Device manufacturer="Sony" modelName="ILCE-7M5" serialNo="07538140"/>
+	<Lens modelName="85mm F1.4 DG DN | Art 020"/>
+	<RecordingMode type="normal" cacheRec="false"/>
+	<AcquisitionRecord>
+		<Group name="CameraUnitMetadataSet">
+			<Item name="CaptureGammaEquation" value="s-log3-cine"/>
+			<Item name="CaptureColorPrimaries" value="s-gamut3-cine"/>
+			<Item name="CodingEquations" value="rec709"/>
+		</Group>
+		<ChangeTable name="ImagerControlInformation">
+			<Event frameCount="0" status="start"/>
+		</ChangeTable>
+		<ChangeTable name="LensControlInformation">
+			<Event frameCount="0" status="start"/>
+		</ChangeTable>
+		<ChangeTable name="DistortionCorrection">
+			<Event frameCount="0" status="start"/>
+		</ChangeTable>
+		<ChangeTable name="Gyroscope">
+			<Event frameCount="0" status="start"/>
+		</ChangeTable>
+		<ChangeTable name="Accelerometor">
+			<Event frameCount="0" status="start"/>
+		</ChangeTable>
+	</AcquisitionRecord>
+</NonRealTimeMeta>

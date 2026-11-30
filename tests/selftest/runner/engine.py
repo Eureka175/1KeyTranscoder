@@ -47,8 +47,15 @@ def build_registry() -> dict[str, list[tuple[str, SuiteFn]]]:
         dji_metadata,
         hardware, hardware_audio, hwdecode_results, long_take, pipeline,
         production_output, native_decode, source_contract, toolchain,
-        workdir, gpu_align,
+        workdir, gpu_align, v0924_followups,
     )
+    # v0.9.24: the watchfolder rework ships its own suite module.  Keep the
+    # registry importable even if that separate module is not present (the
+    # entry is only appended when it exists, never silently replaced).
+    try:
+        from ..suites import watchfolder as _watchfolder_suite
+    except ImportError:                            # pragma: no cover
+        _watchfolder_suite = None
 
     return {
         "unit": [
@@ -89,8 +96,8 @@ def build_registry() -> dict[str, list[tuple[str, SuiteFn]]]:
             ("channel-sync P1", channel_sync.l1_channel_sync_p1),
             ("channel-sync 分组锚点 (opt-in)",
              channel_sync.l1_channel_sync_groups),
-            ("transparent 契约 (check 路由/依赖倒置)",
-             channel_sync.l1_transparent_contract),
+            ("remux 契约 (check 路由/fast restore/依赖倒置)",
+             channel_sync.l1_remux_contract),
             ("复检双维 (相对容差 / 全片多窗)",
              channel_sync.l1_recheck_knobs),
             ("长镜头窗级漂移测量 (measure_window_delays)",
@@ -163,6 +170,13 @@ def build_registry() -> dict[str, list[tuple[str, SuiteFn]]]:
              hardware_audio.l3_hardware_audio),
             ("DJI 分段无损连接 (真实裁片)",
              dji_join.l3_dji_join_real_media),
+            # v0.9.24 follow-up regression (help/dashboard/cancel/decode
+            # policy/hardware conversion/creation times/gyroflow guards).
+            ("v0.9.24 follow-ups", v0924_followups.v0924_followups),
+            # v0.9.24 watchfolder rework: standalone end-to-end suite.
+            *([("watchfolder (standalone suite)",
+                _watchfolder_suite.l3_watchfolder)]
+              if _watchfolder_suite is not None else []),
         ],
     }
 

@@ -1,0 +1,1 @@
+{"experiment":"double-buffered pinned host fill for window surfaces (KTS_GPU_WINDOW_PREFETCH=1)","result":"C1305/C1306 SHA parity; C1305 wall 66.99 s window 16.36 s; C1306 wall 62.01 s window 29.72 s","default":"pending 2 repeats each"}

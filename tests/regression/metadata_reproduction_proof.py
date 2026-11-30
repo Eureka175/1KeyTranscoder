@@ -26,7 +26,7 @@ from pathlib import Path
 REPO = Path(r"F:\1KeyTranscoder")
 sys.path.insert(0, str(REPO))
 
-import archive_repair as ar                      # noqa: E402
+from scripts import archive_repair as ar         # noqa: E402
 import core.channel_sync as cs                   # noqa: E402
 
 OUT = Path(r"E:\1kt_work\metadata_proof")

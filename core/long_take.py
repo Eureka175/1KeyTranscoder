@@ -41,6 +41,13 @@ __all__ = [
     "reference_interp_write",
 ]
 
+#: Serialize the GPU residual refine phase across long-take unit workers.
+#: The per-unit measurement functions are otherwise allowed to overlap, but two
+#: units issuing RefineBatchEngine work at the same time was observed to make a
+#: rare C1305 residual/anchor choice nondeterministic.  The lock is only taken
+#: on the opt-in GPU residual path; CPU residual measurement is unchanged.
+_RESIDUAL_GPU_LOCK = threading.Lock()
+
 #: 长镜头后备的产品口径（任务书 §4.3–§4.6 / §7.1 D–F）。
 #:
 #: 3–8 声道的**自动开启范围**在 channel_sync.DEFAULTS 里（入口边界）；
@@ -507,7 +514,10 @@ def reference_interp_write_inplace(
     _pipe_on = os.environ.get(
         "KTS_GPU_UNIT_PIPELINE", "1").strip().lower() not in (
             "", "0", "off", "false", "no")
-    _aw_default = 4 if _pipe_on else 1
+    # In-place pass-1 chunks are independent and write disjoint file ranges.
+    # 16 workers further reduced lt_apply1 (C1305 5.94 s, C1306 5.12 s) and
+    # stayed byte-identical; the clamp below limits this on smaller machines.
+    _aw_default = 16 if _pipe_on else 1
     try:
         _aw = int(_aw_env) if _aw_env else _aw_default
     except ValueError:
@@ -877,6 +887,25 @@ def measure_residual_curve(
         _gpu_q.put((a12, b12, fut))
         return fut.result()
 
+    # Optional GPU batch for the residual ±8 full-rate refine loop.  The
+    # coarse seed stays on the serialized residual dispatcher; this engine
+    # only replaces the per-window CPU dot-product loop (same arithmetic,
+    # exact=float64).
+    _residual_refine_eng = None
+    if (_gpu_ctx is not None
+            and os.environ.get(
+                "KTS_GPU_RESIDUAL_REFINE", "1").strip().lower()
+            not in ("", "0", "off", "false", "no")):
+        try:
+            from .gpu_align.refine_batch import RefineBatchEngine
+            _rs = _gpu_ctx.session()
+            if _rs is not None:
+                _residual_refine_eng = RefineBatchEngine(
+                    _rs.backend, policy=_rs.policy, exact=True)
+                _gpu_ctx.metrics.record_engine(created=True)
+        except Exception:                              # noqa: BLE001
+            _residual_refine_eng = None
+
     def measure_one(s: int) -> dict[str, Any] | None:
         length = min(win, n - s)
         ref = _read_raw(anchor_raw, storage_dtype, s, length).astype(np.float64)
@@ -941,15 +970,111 @@ def measure_residual_curve(
             "cc": float(cc),
         }
 
+    def _prepare_gpu(s: int) -> dict[str, Any] | None:
+        """Read/resample/coarse phase for the GPU residual refine batch."""
+        length = min(win, n - s)
+        ref = _read_raw(anchor_raw, storage_dtype, s, length).astype(np.float64)
+        tgt = _read_raw(target_raw, storage_dtype, s, length).astype(np.float64)
+        if float(np.sqrt(np.mean(ref * ref))) < 1e-6 \
+                or float(np.sqrt(np.mean(tgt * tgt))) < 1e-6:
+            return None
+        a12 = signal.resample_poly(ref, 1, dec).astype(np.float64)
+        b12 = signal.resample_poly(tgt, 1, dec).astype(np.float64)
+        n12 = min(len(a12), len(b12))
+        if n12 < 16:
+            return None
+        coarse = None
+        if _shared_peak is not None or _gpu_q is not None:
+            try:
+                coarse = _gpu_peak(a12, b12)
+            except Exception:                          # noqa: BLE001
+                coarse = None
+        if coarse is None and gpu_cc:
+            try:
+                from . import gpu_cc as _gpu_mod
+                coarse = _gpu_mod.residual_coarse(
+                    a12, b12, dec=dec, search48=search48)
+            except Exception:                          # noqa: BLE001
+                coarse = None
+        if coarse is None:
+            nfft = int(1 << int(np.ceil(np.log2(2 * n12))))
+            A = np.fft.rfft(a12[:n12] - a12[:n12].mean(), nfft)
+            B = np.fft.rfft(b12[:n12] - b12[:n12].mean(), nfft)
+            surf = np.fft.irfft(A * np.conj(B), nfft)
+            den = (float(np.linalg.norm(a12[:n12]))
+                   * float(np.linalg.norm(b12[:n12])) + 1e-12)
+            radius12 = max(4, search48 // dec)
+            search = radius12 + 2
+            cand = np.abs(np.concatenate(
+                [surf[:search + 1], surf[-search:]]) / den)
+            mm_ = np.concatenate([np.arange(0, search + 1),
+                                  np.arange(-search, 0)]).astype(np.int64)
+            i = int(np.argmax(cand))
+            coarse = -float(mm_[i]) * dec
+        c0 = len(ref) // 2 - seg_samples // 2
+        ci = int(coarse)
+        span_start = c0 + ci - 8
+        span_len = seg_samples + 16
+        if span_start < 0 or span_start + span_len > len(tgt):
+            return None
+        from .gpu_align.refine_batch import RefineRequest
+        req = RefineRequest(
+            ref_seg=ref[c0:c0 + seg_samples].copy(),
+            tgt_span=tgt[span_start:span_start + span_len].copy(),
+            center=ci, radius=8, c0=c0, window_end=len(tgt),
+            seg=seg_samples)
+        return {
+            "s": s,
+            "start_s": s / float(sample_rate),
+            "center_s": (s + length / 2.0) / float(sample_rate),
+            "request": req,
+        }
+
     # S5: 残差窗互相独立，按窗并行；归并按 starts 顺序，结果与串行逐位一致。
-    # GPU coarse seed goes through one dispatcher thread (see above), so the
-    # CPU side may use more than 4 workers without sharing a CuPy engine.
+    # The GPU coarse seed is serialized by one dispatcher thread; CPU workers
+    # can therefore overlap reads/resample/refine with GPU work.  Default 8
+    # (16-core host): residual stage ~24 s -> ~12 s, with byte-identical
+    # output; workers=12 gave no further wall gain.
     try:
-        _rw = int(os.environ.get("KTS_RESIDUAL_WORKERS", "4") or 4)
+        _rw = int(os.environ.get("KTS_RESIDUAL_WORKERS", "8") or 8)
     except ValueError:
-        _rw = 4
+        _rw = 8
     workers = min(max(1, _rw), max(1, (os.cpu_count() or 4)))
-    if len(starts) > 1 and workers > 1:
+    if _residual_refine_eng is not None:
+        try:
+            if len(starts) > 1 and workers > 1:
+                with ThreadPoolExecutor(max_workers=workers) as ex:
+                    prepared = list(ex.map(_prepare_gpu, starts))
+            else:
+                prepared = [_prepare_gpu(s) for s in starts]
+            valid_idx = [j for j, p in enumerate(prepared)
+                         if p is not None]
+            reqs = [prepared[j]["request"] for j in valid_idx]
+            got = _residual_refine_eng.refine(reqs)
+            rows_by: list[dict[str, Any] | None] = [None] * len(starts)
+            for j, (lag, cc) in zip(valid_idx, got):
+                if float(cc) < min_cc:
+                    continue
+                p = prepared[j]
+                rows_by[j] = {
+                    "start_s": p["start_s"],
+                    "center_s": p["center_s"],
+                    "residual": float(lag),
+                    "cc": float(cc),
+                }
+            for j, p in enumerate(prepared):
+                if p is None:
+                    rows_by[j] = measure_one(starts[j])
+            rows = [r for r in rows_by if r is not None]
+        except Exception:                              # noqa: BLE001
+            if len(starts) > 1 and workers > 1:
+                with ThreadPoolExecutor(max_workers=workers) as ex:
+                    measured = list(ex.map(measure_one, starts))
+                rows = [m for m in measured if m is not None]
+            else:
+                rows = [m for m in (measure_one(s) for s in starts)
+                        if m is not None]
+    elif len(starts) > 1 and workers > 1:
         with ThreadPoolExecutor(max_workers=workers) as ex:
             measured = list(ex.map(measure_one, starts))
         rows = [m for m in measured if m is not None]
@@ -974,6 +1099,17 @@ def measure_residual_curve(
                 pass
         _gpu_ctx.metrics.record_stage(
             "residual_measure", time.perf_counter() - _t_residual)
+    if _residual_refine_eng is not None:
+        if _gpu_ctx is not None:
+            try:
+                for _st in _residual_refine_eng.stats:
+                    _gpu_ctx.metrics.record_batch(_st)
+            except Exception:                      # noqa: BLE001
+                pass
+        try:
+            _residual_refine_eng.close()
+        except Exception:                          # noqa: BLE001
+            pass
     if _gpu_eng is not None:
         try:
             _gpu_eng.close()
@@ -1095,6 +1231,19 @@ def detect_polarity(
     median_abs_cc, flip, consistent}`。
     """
     prof = dict(PROFILE if profile is None else profile)
+    # GPU batch polarity is opt-in (KTS_GPU_POLARITY=1); the CPU routine
+    # below stays as the exact fallback and remains the default.
+    if os.environ.get("KTS_GPU_POLARITY", "0").strip().lower() not in (
+            "", "0", "off", "false", "no"):
+        try:
+            from .gpu_align.polarity import detect_polarity_gpu
+            _gpu_pol = detect_polarity_gpu(
+                anchor_raw, target_raw, sample_rate=sample_rate,
+                storage_dtype=storage_dtype, profile=prof)
+            if _gpu_pol is not None:
+                return _gpu_pol
+        except Exception:                              # noqa: BLE001
+            pass
     n = min(_raw_length(Path(anchor_raw), storage_dtype),
             _raw_length(Path(target_raw), storage_dtype))
     win = _chunk_samples(sample_rate, float(prof["polarity_window_seconds"]))
@@ -1102,32 +1251,49 @@ def detect_polarity(
     radius = int(prof["polarity_peak_radius_samples"])
     # 每窗用中心 2 s 段做带符号相关（与生产 min_confidence 的短段口径一致）
     seg = _chunk_samples(sample_rate, 2.0)
-    votes = 0
-    negative = 0
-    ccs: list[float] = []
-    for s in range(0, max(1, n - win), hop):
+
+    def _one_window(s: int) -> tuple[float, bool] | None:
         c0 = s + win // 2 - seg // 2
         a = _read_raw(anchor_raw, storage_dtype, c0, seg).astype(np.float64)
         best: tuple[float, float] | None = None
         for lag in range(-radius, radius + 1):
             b = _read_raw(target_raw, storage_dtype, c0 + lag,
-                         seg).astype(np.float64)
+                          seg).astype(np.float64)
             a0 = a - a.mean()
             b0 = b - b.mean()
-            den = (float(np.linalg.norm(a0)) * float(np.linalg.norm(b0)))
+            den = float(np.linalg.norm(a0)) * float(np.linalg.norm(b0))
             if den <= 1e-12:
                 continue
             cc = float(np.dot(a0, b0) / den)
             if best is None or abs(cc) > abs(best[1]):
                 best = (float(lag), cc)
         if best is None:
-            continue
-        lag, cc = best
+            return None
+        _lag, cc = best
         if abs(cc) < float(prof["polarity_min_abs_cc"]):
+            return None
+        return (abs(cc), cc < 0)
+
+    starts = list(range(0, max(1, n - win), hop))
+    try:
+        _pw = int(os.environ.get("KTS_POLARITY_WORKERS", "8") or 8)
+    except ValueError:
+        _pw = 8
+    _pw = min(max(1, _pw), max(1, os.cpu_count() or 1), len(starts))
+    if _pw > 1 and len(starts) > 1:
+        with ThreadPoolExecutor(max_workers=_pw) as ex:
+            parts = list(ex.map(_one_window, starts))
+    else:
+        parts = [_one_window(s) for s in starts]
+    votes = 0
+    negative = 0
+    ccs: list[float] = []
+    for part in parts:
+        if part is None:
             continue
         votes += 1
-        ccs.append(abs(cc))
-        if cc < 0:
+        ccs.append(part[0])
+        if part[1]:
             negative += 1
     negative_ratio = (negative / votes) if votes else 0.0
     median_abs = float(np.median(ccs)) if ccs else 0.0
@@ -1248,6 +1414,20 @@ def align_time_varying(
     if not (0 <= int(anchor) < n_chan):
         return {"applied": False, "reason": REASON_TRACK_FAILED,
                 "detail": f"anchor {anchor} out of range"}
+    # GPU polarity is much faster when it runs after all units' window/residual
+    # GPU work (one backend lock, no contention).  Defer only when a CUDA
+    # session is already available; otherwise keep the CPU parallel path.
+    _defer_gpu_polarity = False
+    _pol_ctx = None
+    try:
+        from .gpu_align import runtime as _gpu_runtime
+        if os.environ.get("KTS_GPU_POLARITY", "0").strip().lower() not in (
+                "", "0", "off", "false", "no"):
+            _pol_ctx = _gpu_runtime.current_run()
+            if _pol_ctx is not None and _pol_ctx.session() is not None:
+                _defer_gpu_polarity = True
+    except Exception:                                  # noqa: BLE001
+        _defer_gpu_polarity = False
     # 测量/施加原语要求同一次测量里两条流精度一致 (`storage_dtype` 是单参数)。
     # 生产解码按源 codec 决定 f32/f64; 同一文件内混用 (如 s32 + s16) 时统一到
     # 共同精度 (全 f64 才用 f64, 否则 f32 —— PCM 24bit 内容 f32 足够)。
@@ -1350,11 +1530,18 @@ def align_time_varying(
         # FP64 benefits from the existing parallel-unit path.  Only
         # serialize fp32; fp64 keeps the proven parallel topology.
         _serialize_units = bool(_gpu_align and _gpu_mode == "fp32")
+        # Determinism experiment: force measurements + processing to run
+        # sequentially (one unit at a time).  Used to test whether concurrent
+        # long-take GPU work causes the observed rare SHA changes.
+        _serial_units = os.environ.get(
+            "KTS_LT_SERIAL_UNITS", "0").strip().lower() not in (
+                "", "0", "off", "false", "no")
         # Measurement stays on the main thread; processing is submitted to a
         # worker as soon as its own measurement completes.  Out-of-place apply
         # keeps decoded raw immutable for the next target's measurement.
         _pipeline_units = bool(
             _gpu_align and len(units) > 1
+            and not _serial_units
             and os.environ.get("KTS_GPU_UNIT_PIPELINE", "1").strip().lower()
             not in ("", "0", "off", "false", "no"))
         if _pipeline_units:
@@ -1396,8 +1583,24 @@ def align_time_varying(
             "elapsed": 0.0,
         }
         t_start = time.time()
+        _t_unit = time.perf_counter()
+        try:
+            from .gpu_align import runtime as _gpu_runtime
+            _lt_ctx = _gpu_runtime.current_run()
+        except Exception:                              # noqa: BLE001
+            _lt_ctx = None
+
+        def _record_lt(name: str, t0: float) -> None:
+            if _lt_ctx is None:
+                return
+            try:
+                _lt_ctx.metrics.record_stage(
+                    name, max(0.0, time.perf_counter() - t0))
+            except Exception:                          # noqa: BLE001
+                pass
 
         def _done(result: dict[str, Any]) -> dict[str, Any]:
+            _record_lt("lt_unit", _t_unit)
             out["result"] = result
             out["elapsed"] = round(time.time() - t_start, 3)
             return out
@@ -1410,9 +1613,11 @@ def align_time_varying(
                           "detail": measured_err[rep]})
         windows = measured[rep]
         n_samples = _raw_length(decoded[rep], storages[rep])
+        _t_lt_phase = time.perf_counter()
         curve = build_curve_from_windows(
             windows.get("windows", []), n_samples=n_samples,
             sample_rate=sample_rate, profile=prof)
+        _record_lt("lt_curve", _t_lt_phase)
         if not curve.get("ok"):
             log(f"long-take: CH{rep + 1} curve invalid: {curve.get('reason')}")
             return _done({"ok": False, "reason": REASON_CURVE_INVALID,
@@ -1435,6 +1640,7 @@ def align_time_varying(
         applied: dict[int, Path] = {}
         inplace_round1: set[int] = set()
         apply_engine = str(prof.get("tv_apply_engine", "reference"))
+        _t_lt_phase = time.perf_counter()
         for m in members:
             dst = tgt_dir / f"round1_{m}.{storages[m]}"
             stats: dict[str, Any]
@@ -1482,6 +1688,7 @@ def align_time_varying(
             return _done({"ok": False, "reason": REASON_APPLY_REFUSED,
                           "apply": stats})
         rounds = 1
+        _record_lt("lt_apply1", _t_lt_phase)
 
         # 3) 第二轮残差（只在代表上测，s_total 同施加到全组）
         #
@@ -1490,10 +1697,22 @@ def align_time_varying(
         # （参考实现的双重插值），而不是把总曲线一次施加到源上。
         residual_stats: dict[str, Any] = {"used": False}
         if int(prof["max_rounds"]) > 1:
-            res = measure_residual_curve(
-                decoded[anchor], applied[rep], sample_rate=sample_rate,
-                storage_dtype=storages[rep], profile=prof,
-                gpu_cc=bool(prof.get("gpu_cc", False)))
+            _t_lt_phase = time.perf_counter()
+            _gpu_res = os.environ.get(
+                "KTS_GPU_RESIDUAL_REFINE", "1").strip().lower() not in (
+                    "", "0", "off", "false", "no")
+            if _gpu_res:
+                with _RESIDUAL_GPU_LOCK:
+                    res = measure_residual_curve(
+                        decoded[anchor], applied[rep], sample_rate=sample_rate,
+                        storage_dtype=storages[rep], profile=prof,
+                        gpu_cc=bool(prof.get("gpu_cc", False)))
+            else:
+                res = measure_residual_curve(
+                    decoded[anchor], applied[rep], sample_rate=sample_rate,
+                    storage_dtype=storages[rep], profile=prof,
+                    gpu_cc=bool(prof.get("gpu_cc", False)))
+            _record_lt("lt_residual", _t_lt_phase)
             residual_stats = dict(res)
             if res.get("ok"):
                 total = add_curves(curve, res)
@@ -1565,26 +1784,39 @@ def align_time_varying(
                     f"({res.get('reason')})")
 
         # 4) 极性（代表 vs 锚点，组级一起翻）—— 同文件取反，不落新中间文件
-        pol = detect_polarity(
-            decoded[anchor], applied[rep], sample_rate=sample_rate,
-            storage_dtype=storages[rep], profile=prof)
-        if pol.get("flip"):
-            for m in members:
-                try:
-                    _invert_raw_inplace(applied[m],
-                                        storage_dtype=storages[m])
-                except Exception as exc:               # noqa: BLE001
-                    log(f"long-take: CH{m + 1} in-place polarity failed "
-                        f"({type(exc).__name__}: {exc})")
-                    return _done({
-                        "ok": False, "reason": REASON_APPLY_REFUSED,
-                        "detail": f"in-place polarity: "
-                                  f"{type(exc).__name__}: {exc}"})
-                out["flipped"].append(int(m))
-            log(f"long-take: group CH{[m + 1 for m in members]} polarity "
-                f"flipped (votes {pol['votes']}, neg "
-                f"{pol['negative_ratio']:.0%}, |CC| "
-                f"{pol['median_abs_cc']:.2f})")
+        _t_lt_phase = time.perf_counter()
+        if _defer_gpu_polarity:
+            # Run after all unit pipelines finish: no residual/window GPU work
+            # is left, so the polarity batch has the backend lock uncontended.
+            out["_pending_polarity"] = {
+                "members": list(members),
+                "applied": dict(applied),
+                "rep": rep,
+            }
+            pol = {"votes": 0, "negative": 0, "negative_ratio": 0.0,
+                   "median_abs_cc": 0.0, "flip": False, "deferred": True}
+        else:
+            pol = detect_polarity(
+                decoded[anchor], applied[rep], sample_rate=sample_rate,
+                storage_dtype=storages[rep], profile=prof)
+            _record_lt("lt_polarity", _t_lt_phase)
+            if pol.get("flip"):
+                for m in members:
+                    try:
+                        _invert_raw_inplace(applied[m],
+                                            storage_dtype=storages[m])
+                    except Exception as exc:               # noqa: BLE001
+                        log(f"long-take: CH{m + 1} in-place polarity failed "
+                            f"({type(exc).__name__}: {exc})")
+                        return _done({
+                            "ok": False, "reason": REASON_APPLY_REFUSED,
+                            "detail": f"in-place polarity: "
+                                      f"{type(exc).__name__}: {exc}"})
+                    out["flipped"].append(int(m))
+                log(f"long-take: group CH{[m + 1 for m in members]} polarity "
+                    f"flipped (votes {pol['votes']}, neg "
+                    f"{pol['negative_ratio']:.0%}, |CC| "
+                    f"{pol['median_abs_cc']:.2f})")
         for m in members:
             out["fixed"][int(m)] = applied[m]
         return _done({
@@ -1642,11 +1874,74 @@ def align_time_varying(
                     })
                 else:
                     unit_outs.append(futs[repp].result())
-    elif len(units) > 1 and bool(prof.get("pipeline_parallel_units", True)):
+    elif (len(units) > 1 and bool(prof.get("pipeline_parallel_units", True))
+          and not _serial_units):
         with ThreadPoolExecutor(max_workers=min(4, len(units))) as ex:
             unit_outs = list(ex.map(_process_unit, units))
     else:
         unit_outs = [_process_unit(m) for m in units]
+
+    if _defer_gpu_polarity:
+        pending_flip: list[tuple[dict[str, Any], dict[str, Any],
+                                 dict[str, Any]]] = []
+        for ur in unit_outs:
+            pend = ur.pop("_pending_polarity", None)
+            if not pend:
+                continue
+            _t_pol = time.perf_counter()
+            try:
+                pol = detect_polarity(
+                    decoded[anchor], pend["applied"][int(pend["rep"])],
+                    sample_rate=sample_rate,
+                    storage_dtype=storages[int(pend["rep"])], profile=prof)
+                ur["result"]["polarity"] = pol
+                if pol.get("flip"):
+                    pending_flip.append((ur, pend, pol))
+            except Exception as exc:                   # noqa: BLE001
+                log(f"long-take: deferred polarity failed "
+                    f"({type(exc).__name__}: {exc})")
+                ur["result"] = {
+                    "ok": False, "reason": REASON_APPLY_REFUSED,
+                    "detail": f"deferred polarity: "
+                              f"{type(exc).__name__}: {exc}"}
+                ur["fixed"] = {}
+            if _pol_ctx is not None:
+                try:
+                    _pol_ctx.metrics.record_stage(
+                        "lt_polarity", max(0.0,
+                                           time.perf_counter() - _t_pol))
+                except Exception:                      # noqa: BLE001
+                    pass
+        # Inversion is CPU/disk work; the CPU path does it inside the unit
+        # threads.  Deferred GPU detection runs after units, so restore that
+        # overlap explicitly instead of serialising both inversions.
+        def _invert_pending(item: tuple[dict[str, Any], dict[str, Any],
+                                        dict[str, Any]]) -> None:
+            ur, pend, pol = item
+            try:
+                for m in pend["members"]:
+                    _invert_raw_inplace(
+                        pend["applied"][int(m)],
+                        storage_dtype=storages[int(m)])
+                    ur["flipped"].append(int(m))
+                log(f"long-take: group CH"
+                    f"{[m + 1 for m in pend['members']]} polarity flipped "
+                    f"(votes {pol['votes']}, neg "
+                    f"{pol['negative_ratio']:.0%}, |CC| "
+                    f"{pol['median_abs_cc']:.2f})")
+            except Exception as exc:                   # noqa: BLE001
+                log(f"long-take: deferred polarity inversion failed "
+                    f"({type(exc).__name__}: {exc})")
+                ur["result"] = {
+                    "ok": False, "reason": REASON_APPLY_REFUSED,
+                    "detail": f"deferred polarity inversion: "
+                              f"{type(exc).__name__}: {exc}"}
+                ur["fixed"] = {}
+        if pending_flip:
+            with ThreadPoolExecutor(
+                    max_workers=min(4, len(pending_flip))) as ex:
+                list(ex.map(_invert_pending, pending_flip))
+
     for ur in unit_outs:
         rep = int(ur["rep"])
         results[str(rep)] = ur["result"]

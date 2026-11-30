@@ -327,8 +327,13 @@ Sony XAVC / DJI 素材: 这两条保留管线有自己的一套音频处理, 目
 `--audio-plan`。带计划跑到这类文件时**该文件明确失败**并给出原因
 (不会"忽略计划照常输出")。用法是: 这类素材不要带 `--audio-plan`。
 
-`--audio-plan` 与 `--channel-sync` / `--channel-sync-transparent` 不能同时用
+`--audio-plan` 与 `--channel-sync` 不能同时用
 (两者都在决定最终音频), 同时给出会直接退出并提示。
+
+> **v0.9.24 CLI 变更**: 旧开关 `--channel-sync-transparent` 已删除, 其透明
+> 重封装能力并入 **`--remux --channel-sync`**。`--remux` 与 `--audio-plan`
+> 同样互斥 (会被明确拒绝); 若此前用"透明模式 + `--audio-plan`"的组合, 请
+> 改用编码路径 `--encoder … --audio-plan …`。
 
 ---
 

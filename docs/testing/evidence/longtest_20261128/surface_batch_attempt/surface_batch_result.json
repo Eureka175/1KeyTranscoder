@@ -1,0 +1,8 @@
+{
+  "experiment": "KTS_GPU_SURFACE_BATCH=64 vs default 32",
+  "result": "REJECTED: no window_measure/wall gain",
+  "wall_s": 100.183,
+  "window_measure_s": 28.4,
+  "baseline_wall_s": 98.225,
+  "parity": true
+}

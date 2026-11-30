@@ -1,0 +1,30 @@
+{
+  "mode": "remux",
+  "input": "F:\\1KeyTranscoder\\work\\longtest_20261128\\advanced_final_c1305\\in",
+  "output": "F:\\1KeyTranscoder\\work\\longtest_20261128\\advanced_final_c1305\\out",
+  "files": 1,
+  "failed": 0,
+  "check_level": "advanced",
+  "jobs": "1",
+  "async_check": true,
+  "channel_sync": true,
+  "channel_sync_statuses": {
+    "applied": 1
+  },
+  "keep_work": true,
+  "xml_sidecars": 0,
+  "results": [
+    {
+      "source": "F:\\1KeyTranscoder\\work\\longtest_20261128\\advanced_final_c1305\\in\\20260919_C1305.MP4",
+      "output": "F:\\1KeyTranscoder\\work\\longtest_20261128\\advanced_final_c1305\\out\\20260919_C1305.MP4",
+      "status": "done",
+      "elapsed_sec": 1651.31,
+      "kind": "sony",
+      "audio_replaced": true,
+      "sync_status": "applied",
+      "source_bytes": 53489618518,
+      "output_bytes": 53451042261,
+      "saved_bytes": 38576257
+    }
+  ]
+}

@@ -166,6 +166,8 @@ def run_hw_tool(
     (see ``docs/design/architecture.md`` -- hardware decode for
     NVENC/QSV is the encoder's own ``--avhw`` reader).
     """
+    from core.cancel import is_stopped, register_process, unregister_process
+
     started = time.monotonic()
     last_console = 0.0
     last_frame = 0
@@ -189,8 +191,11 @@ def run_hw_tool(
                 errors="replace",
                 bufsize=1,
             )
+            register_process(proc)
             assert proc.stdout is not None
             for raw_line in proc.stdout:
+                if is_stopped():
+                    raise KeyboardInterrupt
                 line = raw_line.rstrip("\r\n")
                 raw_log.write(line + "\n")
                 raw_log.flush()
@@ -243,7 +248,7 @@ def run_hw_tool(
                 proc.wait(timeout=5)
             except Exception:
                 pass
-        return None, time.monotonic() - started
+        raise
     except Exception:
         print()
         if proc is not None:
@@ -252,6 +257,9 @@ def run_hw_tool(
             except Exception:
                 pass
         return None, time.monotonic() - started
+    finally:
+        if proc is not None:
+            unregister_process(proc)
 
 
 def read_log_tail(raw_log_path: Path, lines: int = 40) -> str:

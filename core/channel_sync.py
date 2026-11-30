@@ -282,8 +282,8 @@ DEFAULTS: dict[str, Any] = {
     # 默认行为 = 高相关刚性双轨绑定为整组同偏移。
     "stereo_bind_enabled": True,
     # 性能/内存预算 (2026-11-01 perf, 内部键不是 CLI 开关):
-    # stereo 候选对并发上限（默认 4 = 既有行为）；帧级估计的进程数上限
-    # （默认 12 = 既有行为）。内存受限的 config 可调低，结果不变。
+    # stereo 候选对并发上限（默认 4 = 既有行为）；帧级估计的进程数上限。
+    # 2026-11-29: cap 16 实测 anchor 阶段无收益（main+stereo 争用）；保持 12。
     "stereo_bind_workers": 4,
     "est_worker_cap": 12,
     # 可选 CUDA 加速 (2026-11-01 perf): 窗级 coarse CC 的 FFT 用 cuFFT
@@ -605,6 +605,67 @@ def _decode_stream(
         and out_raw.stat().st_size > 0
     )
     return ok, (proc.stderr or "")[-300:]
+
+
+def _decode_mono_streams_batch(
+    ffmpeg: Path,
+    source: Path,
+    tracks: Sequence[int],
+    stream_of: Sequence[int],
+    sample_rate: int,
+    decoded: Sequence[Path],
+    storages: Sequence[str],
+) -> tuple[bool, dict[int, str]]:
+    """Decode several mono audio streams in ONE ffmpeg pass.
+
+    The previous path launched one ffmpeg per channel, so a 4-mono-stream
+    source was demuxed four times and the video payload was read repeatedly.
+    A single command with several ``-map`` outputs demuxes the container once
+    and writes each raw PCM file independently.  Per-output conversion remains
+    the same ``-ac 1 -f f32le/f64le`` path as the per-channel implementation.
+    """
+    if not tracks:
+        return True, {}
+    cmd: list[str] = [
+        str(ffmpeg), "-v", "error", "-nostdin", "-y",
+        "-i", str(source),
+    ]
+    for i in tracks:
+        fmt = "f32le" if str(storages[i]) == "f32" else "f64le"
+        cmd.extend([
+            "-map", f"0:a:{int(stream_of[i])}",
+            "-vn", "-sn", "-dn",
+            "-f", fmt, "-ac", "1", "-ar", str(int(sample_rate)),
+            str(decoded[i]),
+        ])
+    try:
+        proc = subprocess.run(
+            cmd, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+            stderr=subprocess.PIPE, text=True, encoding="utf-8",
+            errors="replace", timeout=1800,
+        )
+        if proc.returncode != 0:
+            return False, {int(tracks[0]): (proc.stderr or "")[-300:]}
+        errors: dict[int, str] = {}
+        for i in tracks:
+            if (not Path(decoded[i]).is_file()
+                    or Path(decoded[i]).stat().st_size <= 0):
+                errors[int(i)] = "empty raw after batch decode"
+        _dbg = os.environ.get("KTS_BATCH_DECODE_DEBUG", "").strip()
+        if _dbg:
+            try:
+                Path(_dbg).write_text(
+                    repr(cmd) + "\n" + repr(
+                        [(int(i), str(decoded[i]),
+                          Path(decoded[i]).stat().st_size
+                          if Path(decoded[i]).is_file() else -1)
+                         for i in tracks]) + "\n",
+                    encoding="utf-8")
+            except Exception:
+                pass
+        return True, errors
+    except Exception as exc:                           # noqa: BLE001
+        return False, {int(tracks[0]): f"{type(exc).__name__}: {exc}"}
 
 
 def _wav_format_for_codec(codec: str) -> Any:
@@ -1916,6 +1977,16 @@ def run_channel_sync(
     except Exception:                                  # noqa: BLE001
         _gpu_run_ctx = None
 
+    def _record_stage(name: str, t0: float) -> None:
+        """Record one coarse phase in the run-level GPU metrics (P0)."""
+        if _gpu_run_ctx is None:
+            return
+        try:
+            _gpu_run_ctx.metrics.record_stage(
+                name, max(0.0, time.perf_counter() - t0))
+        except Exception:                              # noqa: BLE001
+            pass
+
     def report(
         status: str,
         detail: str,
@@ -2148,6 +2219,7 @@ def run_channel_sync(
     fixed_raw = [work_dir / f"fixed_{i}.{storage[i]}" for i in range(n_tracks)]
     intermediates = decoded + fixed_raw
     arrs: list[Any] = []
+    _t_decode = time.perf_counter()
 
     try:
         # 1. 逐**声道**解码 raw (§6.2 存储精度表 + A6 结构支持)
@@ -2169,16 +2241,31 @@ def run_channel_sync(
                     if not ok:
                         dec_err[i] = err
             else:
-                with ThreadPoolExecutor(max_workers=n_tracks) as ex:
-                    futs = {
-                        ex.submit(_decode_stream, ffmpeg, source, i,
-                                  sample_rate, decoded[i], storage[i]): i
-                        for i in range(n_tracks)
-                    }
-                    for fut, i in list(futs.items()):
-                        ok, err = fut.result()
-                        if not ok:
-                            dec_err[i] = err
+                _batch_ok = False
+                _use_batch = os.environ.get(
+                    "KTS_BATCH_AUDIO_DECODE", "0").strip().lower() not in (
+                        "", "0", "off", "false", "no")
+                if (_use_batch
+                        and all(int(stream_channels[i]) == 1
+                                for i in range(n_tracks))):
+                    _batch_ok, _batch_err = _decode_mono_streams_batch(
+                        ffmpeg, source, list(range(n_tracks)), stream_of,
+                        sample_rate, decoded, storage)
+                    if _batch_ok:
+                        dec_err.update(_batch_err)
+                if not _batch_ok:
+                    # Batch path failed before producing usable files; keep
+                    # the old per-stream fallback/error semantics.
+                    with ThreadPoolExecutor(max_workers=n_tracks) as ex:
+                        futs = {
+                            ex.submit(_decode_stream, ffmpeg, source, i,
+                                      sample_rate, decoded[i], storage[i]): i
+                            for i in range(n_tracks)
+                        }
+                        for fut, i in list(futs.items()):
+                            ok, err = fut.result()
+                            if not ok:
+                                dec_err[i] = err
         else:
             mono_idx = [i for i in range(n_tracks) if stream_channels[i] == 1]
             multi_audio_idx = sorted(
@@ -2186,18 +2273,29 @@ def run_channel_sync(
                  if stream_channels[i] > 1}
             )
             if mono_idx:
-                with ThreadPoolExecutor(
-                        max_workers=min(len(mono_idx), 8)) as ex:
-                    futs = {
-                        ex.submit(_decode_stream, ffmpeg, source,
-                                  stream_of[i], sample_rate,
-                                  decoded[i], storage[i]): i
-                        for i in mono_idx
-                    }
-                    for fut, i in list(futs.items()):
-                        ok, err = fut.result()
-                        if not ok:
-                            dec_err[i] = err
+                _batch_ok = False
+                _use_batch = os.environ.get(
+                    "KTS_BATCH_AUDIO_DECODE", "0").strip().lower() not in (
+                        "", "0", "off", "false", "no")
+                if _use_batch and len(mono_idx) > 1:
+                    _batch_ok, _batch_err = _decode_mono_streams_batch(
+                        ffmpeg, source, mono_idx, stream_of, sample_rate,
+                        decoded, storage)
+                    if _batch_ok:
+                        dec_err.update(_batch_err)
+                if not _batch_ok:
+                    with ThreadPoolExecutor(
+                            max_workers=min(len(mono_idx), 8)) as ex:
+                        futs = {
+                            ex.submit(_decode_stream, ffmpeg, source,
+                                      stream_of[i], sample_rate,
+                                      decoded[i], storage[i]): i
+                            for i in mono_idx
+                        }
+                        for fut, i in list(futs.items()):
+                            ok, err = fut.result()
+                            if not ok:
+                                dec_err[i] = err
             dec_err.update(_decode_multichannel_streams(
                 ffmpeg, source, audio, multi_audio_idx, scope, work_dir))
         if dec_err:
@@ -2246,6 +2344,7 @@ def run_channel_sync(
                     f"{' (rms ' + format(_r, '.1f') + ' dBFS)' if _r == _r else ''}"
                 )
         healthy = [i for i in range(n_tracks) if health[i][0]]
+        _record_stage("decode_health", _t_decode)
 
         #: stereo 绑定组（成员为声道下标；S3 绑定检测填写）。常量路径与长镜头
         #: 时变路径共用同一份分组，保证"整组同偏移"在两个后备路径上语义一致。
@@ -2294,6 +2393,7 @@ def run_channel_sync(
         if eff["stereo_bind_enabled"]:
             def _run_detect() -> None:
                 nonlocal _detect_error
+                _t_stereo = time.perf_counter()
                 try:
                     _detect_holder["result"] = _detect_stereo_groups(
                         streams=arrs,
@@ -2306,6 +2406,8 @@ def run_channel_sync(
                     )
                 except BaseException as exc:            # noqa: BLE001
                     _detect_error = exc
+                finally:
+                    _record_stage("stereo_bind", _t_stereo)
 
             _detect_thread = threading.Thread(
                 target=_run_detect, name="channel-sync-stereo-bind",
@@ -2381,6 +2483,7 @@ def run_channel_sync(
             log(f"channel-sync: frame-parallel estimation "
                 f"({_n_frames_est} frames -> {_est_workers} processes)")
 
+        _t_anchor = time.perf_counter()
         for cand in order:
             targets = [i for i in healthy if i != cand]
             cand_ests = _est_many(cand, targets) if targets else {}
@@ -2406,6 +2509,7 @@ def run_channel_sync(
                 rows[i]["reason"] = "no_valid_anchor"
             return finish("measure_failed", detail, channels=rows)
         ctx["anchor"] = anchor
+        _record_stage("anchor_estimation", _t_anchor)
 
         # 4. 轨道级质量门 + 逐轨决策 (恒定 = MAD + 极差 + 漂移 ppm 三门;
         #    窄窗不可靠/边缘堆积时宽窗复测以区分 out_of_range)
@@ -2416,8 +2520,12 @@ def run_channel_sync(
 
         def wide_estimate(i: int, ref_idx: int | None = None) -> Any:
             """宽窗复测。`ref_idx` 缺省 = 主锚点 (与开关关闭时完全一致)。"""
-            return _est_pair(anchor if ref_idx is None else ref_idx, i,
-                             wide=True)
+            _t_wide = time.perf_counter()
+            try:
+                return _est_pair(anchor if ref_idx is None else ref_idx, i,
+                                 wide=True)
+            finally:
+                _record_stage("wide_estimation", _t_wide)
 
         anchor_row = plain_row(anchor, "anchor", None)
         anchor_row.update({
@@ -2738,10 +2846,13 @@ def run_channel_sync(
             _trim_working_set()
 
         # 主路径: 相对主锚点逐轨决策。这一段与"分组锚点"引入前逐字节相同。
+        _t_decisions = time.perf_counter()
         for i in healthy:
             if i == anchor:
                 continue
+            _t_item = time.perf_counter()
             decision, e_used, _ev = decide_and_record(i, ests[i])
+            _record_stage(f"decide_CH{i + 1}", _t_item)
             # `used_est` 只在**宽窗被采纳**时登记 —— 与旧实现一致, 因为尾部
             # 汇总日志的读音就是"这条轨最终采纳了哪一条估计"。
             if e_used is not ests[i]:
@@ -2876,7 +2987,21 @@ def run_channel_sync(
                 **dict(est_kwargs, frame_ms=frame_ms, hop_ms=hop_ms),
             )
 
+        _alt_skip_logged = False
+
         def try_alternate_reference(i: int, round_no: int) -> bool:
+            nonlocal _alt_skip_logged
+            # A non-constant primary estimate already forces the whole-file
+            # time-varying fallback; every fixed-path result is discarded by
+            # that fallback.  Re-running the alternate-reference geometry
+            # ladder can easily cost >1 min on an 80-min 4CH file, so skip it
+            # once the file is already committed to the fallback.
+            if (not eff["time_varying"]) and non_constant_flags:
+                if not _alt_skip_logged:
+                    log("channel-sync: non-constant target already forces "
+                        "long-take; skip alternate-reference remeasure")
+                    _alt_skip_logged = True
+                return False
             saved_row = dict(rows[i])
             best: tuple | None = None
             tried = 0
@@ -3152,6 +3277,8 @@ def run_channel_sync(
         fixed_ok: list[int] = []
         #: 精确模式验收用: {轨下标: (shift_samples, 复检残差样本数)}
         accurate_extras: dict[int, tuple[int, float]] = {}
+        _record_stage("quality_decisions", _t_decisions)
+        _t_fix = time.perf_counter()
         for i in to_fix:
             e = used_est.get(i, ests[i])   # 宽窗采纳轨用采纳估计 (窄窗 delay 可能为 NaN)
             # stereo 组绑定: 整组使用组代表的偏移 (组内相对偏移保持源样)
@@ -3383,6 +3510,8 @@ def run_channel_sync(
                     f"放弃 {len(dropped)})")
             ctx["accurate"] = accurate_report
 
+        _record_stage("decision_fix_recheck", _t_fix)
+
         # 5c. 长镜头整文件时变后备 (用户决策 B, 2026-10-29)
         #
         # 恒定路径已经先跑过 (决策/施加/复检), 因此这里只做"是否需要整文件
@@ -3417,6 +3546,7 @@ def run_channel_sync(
                         fixed_raw[i].unlink()
                     except OSError:
                         pass
+                _t_long_take = time.perf_counter()
                 lt_res = lt.align_time_varying(
                     work_dir=work_dir / "long_take",
                     anchor=anchor,
@@ -3451,6 +3581,7 @@ def run_channel_sync(
                     "timings": lt_res.get("timings"),
                 }
                 ctx["long_take"] = lt_block
+                _record_stage("long_take", _t_long_take)
                 if not lt_res.get("applied"):
                     # B: 时变失败 -> 回退**无对齐原始音频** (不保留任何整数
                     # 修正)。透明模式的 finish 会输出源文件拷贝; 经典模式
@@ -3631,48 +3762,52 @@ def run_channel_sync(
 
         audio_files: list[Path] = []
         streams_with_fixes: list[int] = []
-        for si in range(n_streams):
+        _t_output = time.perf_counter()
+
+        def _encode_one_audio_stream(si: int) -> tuple[str | None, bool]:
             ch_idx = [i for i in range(n_tracks) if stream_of[i] == si]
             out = work_dir / f"audio_{si}.mov"
             muxer = _muxer_for_entry(entries[ch_idx[0]])
-            err: str | None = None
             if stream_channels[ch_idx[0]] == 1:
                 i = ch_idx[0]
                 if i in fixed_ok:
-                    err = _encode_mono_channel(i, out)
-                    if err is None:
-                        streams_with_fixes.append(si)
-                else:
-                    ok_c, c_err = _copy_stream(ffmpeg, source, si, out, muxer)
-                    err = None if ok_c else c_err
-            else:
-                fixed_here = [i for i in ch_idx if i in fixed_ok]
-                if fixed_here:
-                    err = _encode_interleaved_stream(si, ch_idx, out)
-                    if err is None:
-                        streams_with_fixes.append(si)
-                else:
-                    ok_c, c_err = _copy_stream(ffmpeg, source, si, out, muxer)
-                    err = None if ok_c else c_err
+                    return _encode_mono_channel(i, out), True
+                ok_c, c_err = _copy_stream(ffmpeg, source, si, out, muxer)
+                return (None if ok_c else c_err), False
+            fixed_here = [i for i in ch_idx if i in fixed_ok]
+            if fixed_here:
+                return _encode_interleaved_stream(si, ch_idx, out), True
+            ok_c, c_err = _copy_stream(ffmpeg, source, si, out, muxer)
+            return (None if ok_c else c_err), False
+
+        # Streams are independent ffmpeg copy/encode jobs.  Encoding them in
+        # parallel keeps audio output off the critical path without changing
+        # per-stream bytes; the ordered gather below preserves error/report
+        # ordering and audio_files order.
+        _out_workers = max(1, min(n_streams, 4))
+        with ThreadPoolExecutor(max_workers=_out_workers) as ex:
+            _out_results = list(ex.map(_encode_one_audio_stream,
+                                       range(n_streams)))
+        for si, (err, has_fix) in enumerate(_out_results):
             if err is not None:
                 return finish(
                     "verify_failed",
                     f"audio stream {si} output failed: {err[-200:]}",
                     channels=rows,
                 )
-            audio_files.append(out)
-            # 落盘最小化 (M1): 该 stream 的 per-track 产物已经写出来了,
-            # `fixed_*` 到此再无消费者（复检已在上面完成）。
-            for i in ch_idx:
+            audio_files.append(work_dir / f"audio_{si}.mov")
+            if has_fix:
+                streams_with_fixes.append(si)
+        # 落盘最小化 (M1): 所有 stream 的 per-track 产物已经写出来了;
+        # `fixed_*`/`decoded_*` 到此再无消费者（复检已在上面完成）。
+        for i in range(n_tracks):
+            for p in (fixed_raw[i], decoded[i]):
                 try:
-                    fixed_raw[i].unlink()
-                except OSError:
-                    pass
-                try:
-                    decoded[i].unlink()
+                    p.unlink()
                 except OSError:
                     pass
 
+        _record_stage("audio_output", _t_output)
         scope = "partial" if any(
             r["decision"] == "untouched" for r in rows
         ) else "file"

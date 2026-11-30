@@ -1,0 +1,47 @@
+{
+  "experiment": "GPU residual refine exact (KTS_GPU_RESIDUAL_REFINE=1) after surface/refine quiesce determinism fix",
+  "result": "REJECTED AS DEFAULT: C1305 run3/5 produced 42F216...C7810 instead of 281ADB...DE87; C1306 6/6 good",
+  "runs": {
+    "C1305": {
+      "total": 5,
+      "good": 4,
+      "bad": 1,
+      "bad_sha": "42f216cb9ba4beffe527f9abaed9e1e9d73dfd1ef12632df08e8188f701c7810",
+      "walls": [
+        70.656,
+        72.29,
+        71.136,
+        71.647,
+        71.274
+      ],
+      "residual_s": [
+        17.029,
+        17.383,
+        17.109,
+        17.485,
+        17.294
+      ]
+    },
+    "C1306": {
+      "total": 6,
+      "good": 6,
+      "walls": [
+        61.869,
+        61.096,
+        61.164,
+        61.719,
+        61.586
+      ],
+      "residual_s": [
+        14.707,
+        14.813,
+        15.08,
+        14.839,
+        14.791
+      ],
+      "note": "6 total incl diagnostic run; walls listed for 5 with metrics"
+    }
+  },
+  "conclusion": "GPU residual can match SHA and reduce residual stage, but still shows rare C1305 nondeterminism; keep default KTS_GPU_RESIDUAL_REFINE=0 until root-caused.",
+  "action": "default unchanged 0"
+}

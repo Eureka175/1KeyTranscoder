@@ -1,0 +1,24 @@
+{
+  "experiment": "P2b multi-target WindowCCEngine surface batching via precompute_multi_window_surfaces + measure_window_delays(precomputed_surfaces=...)",
+  "result": "REJECTED: parity passed but slower than per-target control",
+  "on": {
+    "wall_s": 109.747,
+    "gpu_active_s": 13.086,
+    "long_take_s": 52.418,
+    "window_kernels": {
+      "window_cc_surface": 31,
+      "window_multi_surface": 42
+    },
+    "sha": "281adbd0afb78b7fd10535f4d449203b3fdbf50371c1336fd146b1283d03de87"
+  },
+  "off_control": {
+    "wall_s": 98.225,
+    "gpu_active_s": 11.404,
+    "long_take_s": 43.606,
+    "window_kernels": {
+      "window_cc_surface": 93
+    },
+    "sha": "281adbd0afb78b7fd10535f4d449203b3fdbf50371c1336fd146b1283d03de87"
+  },
+  "conclusion": "Multi-target surface batching reduced window kernels and passed SHA parity, but precompute/engine overhead made wall slower in this path; keep per-target batched window engine."
+}

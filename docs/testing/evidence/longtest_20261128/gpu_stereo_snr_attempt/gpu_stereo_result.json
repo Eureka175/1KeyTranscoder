@@ -1,0 +1,18 @@
+{
+  "experiment": "GPU frame-surface sample_pair_snr for stereo binding (KTS_GPU_STEREO=1)",
+  "result": "REJECTED AS DEFAULT: C1305 SHA parity passed but wall/stereo slower",
+  "gpu_run": {
+    "wall_s": 104.174,
+    "stereo_bind_s": 27.803,
+    "gpu_active_ratio": 0.195,
+    "kernels": {
+      "frame_gcc_surface": 6
+    },
+    "sha": "281adbd0afb78b7fd10535f4d449203b3fdbf50371c1336fd146b1283d03de87"
+  },
+  "cpu_baseline": {
+    "stereo_bind_s": "20-24",
+    "wall_s": "78-84"
+  },
+  "conclusion": "GPU per-pair frame surfaces plus engine/warmup overhead are slower than the 4-worker CPU SNR sampler; keep KTS_GPU_STEREO=0."
+}

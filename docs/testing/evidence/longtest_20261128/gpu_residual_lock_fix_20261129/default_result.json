@@ -1,0 +1,11 @@
+{
+  "fix": "serialize residual GPU phase across long-take unit workers (_RESIDUAL_GPU_LOCK)",
+  "default": "KTS_GPU_RESIDUAL_REFINE=1",
+  "parity": {
+    "C1305_pre_default_repeats": "5/5 expected",
+    "C1306_pre_default_repeats": "4/4 expected",
+    "C1305_default": "2/2 expected; wall 69.43/69.85 s; residual 14.58 s",
+    "C1306_default": "2/2 expected; wall 59.66/60.04 s; residual 12.42/12.83 s",
+    "C1305_advanced": "PASS; SHA 281ADB...; PRESERVED45/MODIFIED0/MISSING0; Gyroflow PASS; wall 69.19 s; window 14.96 s; residual 14.36 s; GPU active 19.2%"
+  }
+}

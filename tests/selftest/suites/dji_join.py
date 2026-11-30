@@ -10,7 +10,6 @@ L3: 用真实素材的 2 s 裁片跑一次真实 MP4Box 无损连接, 校验 CFR
 
 from __future__ import annotations
 
-import importlib.util
 import json
 import subprocess
 import sys
@@ -71,18 +70,27 @@ def _seg(
     )
 
 
-def _load_1kt():
-    """Import 1kt.py under a private module name (does not run main)."""
-    if "1kt" in sys.modules:
-        return sys.modules["1kt"]
+def _parse_args():
+    """Parse through the real production CLI parser.
+
+    v0.9.24: `1kt.py` is a 29-line launcher; the argparse contract lives in
+    `production/cli.py` (loading `1kt.py` as a module no longer exposes
+    `parse_args`).
+    """
     sys.path.insert(0, str(ROOT))
-    spec = importlib.util.spec_from_file_location("kt_dji_join_mod",
-                                                  ROOT / "1kt.py")
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    sys.modules["kt_dji_join_mod"] = module
-    spec.loader.exec_module(module)
-    return module
+    from production.cli import parse_args as production_parse_args
+
+    return production_parse_args
+
+
+def _run_entry(*args: str, timeout: int = 600):
+    """Run the real CLI entry (`1kt.py`) in a subprocess."""
+    return subprocess.run(
+        [sys.executable, str(ROOT / "1kt.py"), *args],
+        stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT, text=True, encoding="utf-8",
+        errors="replace", timeout=timeout,
+    )
 
 
 def l1_dji_join_contract() -> None:
@@ -188,34 +196,34 @@ def l1_dji_join_contract() -> None:
                f"{paths['plan'].name}")
 
     # ---- CLI 开关: 默认关闭, --dji-join 才打开 ----
-    kt = _load_1kt()
+    parse_args = _parse_args()
     old_argv = sys.argv
     try:
         sys.argv = ["1kt.py", "--input", ".", "--output", "."]
-        defaults = kt.parse_args()
+        defaults = parse_args()
         record("dji: --dji-join 默认关闭 (默认 False)",
                defaults.dji_join is False,
                f"got={defaults.dji_join}")
 
         sys.argv = ["1kt.py", "--input", ".", "--output", ".",
                     "--dji-join"]
-        on = kt.parse_args()
+        on = parse_args()
         record("dji: --dji-join 打开连接开关", on.dji_join is True)
         record("dji: --dji-join-keep-temp 默认关闭",
                on.dji_join_keep_temp is False)
 
         sys.argv = ["1kt.py", "--input", ".", "--output", ".",
                     "--dji-join", "--dji-join-keep-temp"]
-        both = kt.parse_args()
+        both = parse_args()
         record("dji: --dji-join-keep-temp 独立解析",
                both.dji_join and both.dji_join_keep_temp)
 
         sys.argv = ["1kt.py", "--input", ".", "--output", ".",
                     "--dji-join", "--async-integrity"]
-        async_on = kt.parse_args()
+        async_on = parse_args()
         sys.argv = ["1kt.py", "--input", ".", "--output", ".",
                     "--dji-join", "--no-async-integrity"]
-        async_off = kt.parse_args()
+        async_off = parse_args()
         record("dji: --async-integrity 默认开启且可显式关闭",
                defaults.async_integrity is True
                and async_on.async_integrity is True
@@ -246,7 +254,7 @@ def l1_dji_join_contract() -> None:
         # ---- 与 --no-metadata 的相容性 ----
         sys.argv = ["1kt.py", "--input", ".", "--output", ".",
                     "--dji-join", "--no-metadata"]
-        both_meta = kt.parse_args()
+        both_meta = parse_args()
         record("dji: --dji-join + --no-metadata 可同时解析",
                both_meta.dji_join is True and both_meta.no_metadata is True)
 
@@ -255,11 +263,14 @@ def l1_dji_join_contract() -> None:
         batch_source = (ROOT / "core" / "batch_hw.py").read_text(
             encoding="utf-8"
         )
-        kt_source = (ROOT / "1kt.py").read_text(encoding="utf-8")
+        # v0.9.24: the batch entry moved out of 1kt.py into production/run.py.
+        run_source = (ROOT / "production" / "run.py").read_text(
+            encoding="utf-8"
+        )
         record("dji: 硬件路径已接入 --no-metadata (BatchCtx.no_metadata)",
                "no_metadata" in BatchCtx.__dataclass_fields__
                and 'no_metadata=bool(getattr(args, "no_metadata", False))'
-               in kt_source)
+               in run_source)
         policy_source = (ROOT / "preservation" / "policy.py").read_text(
             encoding="utf-8"
         )
@@ -308,8 +319,6 @@ def l1_dji_join_contract() -> None:
         cases = (
             ("--repair", "not supported in --repair"),
             ("--retry-list", "cannot be combined with --retry-list"),
-            ("--channel-sync-transparent", "not supported with "
-                                           "--channel-sync-transparent"),
         )
         for flag, needle in cases:
             cmd = [sys.executable, script, "--input", str(ROOT),
@@ -322,6 +331,38 @@ def l1_dji_join_contract() -> None:
             record(f"dji: --dji-join + {flag} 被拒绝 (rc=2)",
                    proc.returncode == 2 and needle in combined,
                    f"rc={proc.returncode} err={combined.strip()[-120:]}")
+
+        # v0.9.24: `--channel-sync-transparent` 已删除 (不是隐藏别名);
+        # argparse 必须把它当未知参数拒绝。
+        proc = subprocess.run(
+            [sys.executable, script, "--input", str(ROOT),
+             "--output", out, "--dji-join",
+             "--channel-sync-transparent"],
+            capture_output=True, text=True, timeout=120,
+        )
+        combined = (proc.stdout or "") + (proc.stderr or "")
+        record("dji: --channel-sync-transparent 已删除 (未知参数 rc=2)",
+               proc.returncode == 2
+               and "unrecognized arguments" in combined,
+               f"rc={proc.returncode} err={combined.strip()[-120:]}")
+
+    # ---- 放行组合: --remux --dji-join --channel-sync --------------------
+    # 旧透明模式与 --dji-join 的互斥随透明模式一起消失。空输入目录足以
+    # 证明组合被放行到模式分发 (不依赖真实 DJI 分段/编码器)。
+    with tempfile.TemporaryDirectory(prefix="1kt-dji-allow-") as td:
+        empty_in = Path(td) / "in"
+        empty_in.mkdir()
+        allow_out = Path(td) / "out"
+        proc = _run_entry("--input", str(empty_in), "--output",
+                          str(allow_out), "--remux", "--dji-join",
+                          "--channel-sync", "--headless")
+        combined = proc.stdout or ""
+        record("dji: --remux --dji-join --channel-sync 放行 (rc=0)",
+               proc.returncode == 0
+               and "cannot be combined" not in combined
+               and "not supported" not in combined
+               and (allow_out / "logs" / "remux_summary.json").is_file(),
+               f"rc={proc.returncode} tail={combined.strip()[-160:]}")
 
 
 def _assert_real_detection(root: Path, want_groups: int, want_singles: int,

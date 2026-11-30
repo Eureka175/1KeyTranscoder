@@ -12,9 +12,9 @@ by `python tests/full_autotest.py`. They are one per tier of the matrix:
 | script | tier | what it produces |
 |---|---|---|
 | `compare_arms.py` | T5 / T6 / T7 | field-exact diff of two channel-sync arms (`lost_fix`, `added_fix`, `changed_value`, reclassifications) |
-| `e2e_verify.py` | T8 | independent verification of one transparent output: own box walker, `ffmpeg -c copy -f streamhash`, residual accounting identity, Gyroflow |
-| `run_e2e.py` | T8 / T9 | the stratified transparent batch (7 runs) driving `1kt.py` and then `e2e_verify.py` |
-| `t10_plumbing.py` | T10 | watchfolder three-state forwarding, `start.bat` argument fragment, CLI contract, idempotency, corrupt-input semantics |
+| `e2e_verify.py` | T8 | independent verification of one `--remux --channel-sync` output: own box walker, `ffmpeg -c copy -f streamhash`, residual accounting identity, Gyroflow |
+| `run_e2e.py` | T8 / T9 | the stratified remux batch (7 runs, `--remux --channel-sync --keep-work`) driving `1kt.py` and then `e2e_verify.py` |
+| `t10_plumbing.py` | T10 | watchfolder three-state forwarding, `start.bat` argument fragment, CLI contract, `--remux --channel-sync` idempotency/corrupt-input semantics |
 | `run_p4_suites.py` | T4 | runs the seven `tests/audio_sync_p4` audit scripts and aggregates them |
 | `collate.py` | all | folds every tier's artefact into `out/MATRIX.json` |
 | `e2e_inventory.py`, `e2e_strata.py` | T8 prep | what clips exist, by verdict / stream count / size — the sampling frame |
@@ -31,7 +31,9 @@ cannot simply run anywhere:
 * `E:\1kt_work\reports\baseline.json` — the frozen pre-change baseline
   (`c67e792`), which is what makes A1 a comparison rather than an assertion.
 * `I:\compact\20260901` — the held-out corpus.
-* `E:\1kt_regress_v087` — scratch space for the transparent remuxes (~4 GB per run).
+* `E:\1kt_regress_v087` — scratch space for the remux runs (~4 GB per run).
+  Relocatable via `KTS_E2E_ROOT` / `KTS_PLUMBING_ROOT` (a missing fixture is
+  reported, never skipped silently into a PASS).
 * `tools\ffmpeg.exe`, `tools\ffprobe.exe`, and a working GPAC install.
 
 `REPO` is derived from `__file__` everywhere; only the data roots are absolute.
@@ -40,6 +42,7 @@ where the script is invoked from, so the document's paths stay valid.
 
 ## Nothing here encodes
 
-`run_e2e.py` invokes the real transparent path (video is stream-copied, never
-re-encoded) and `t10_plumbing.py` uses `--dry-run` throughout. No video encoder
+`run_e2e.py` invokes the real `--remux --channel-sync` path (video is
+stream-copied, never re-encoded; the container is rebuilt and the hard check
+must pass) and `t10_plumbing.py` uses `--dry-run` throughout. No video encoder
 is invoked by any script in this directory.

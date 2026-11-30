@@ -1,0 +1,13 @@
+{
+  "status": "completed",
+  "started": "2026-11-28T21:55:10+08:00",
+  "finished": "2026-11-28T22:22:53+08:00",
+  "elapsed_min": 27.7,
+  "rc": 0,
+  "channel_sync": "applied (2/4 channels fixed, scope=file); 4 audio stream(s) replaced",
+  "gyroflow": "PASS (9,613,271 IMU samples, Sony ILCE-7M5, identifier and timeline match)",
+  "output_bytes": 53450990000,
+  "sha256": "281adbd0afb78b7fd10535f4d449203b3fdbf50371c1336fd146b1283d03de87",
+  "verify": "21/21 PASS",
+  "deterministic_vs_basic": "SHA256 identical to earlier basic-remux C1305 output (281adbd0…de87)"
+}

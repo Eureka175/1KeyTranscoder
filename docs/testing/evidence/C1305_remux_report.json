@@ -1,0 +1,269 @@
+{
+  "original": "F:\\1KeyTranscoder\\work\\p0_full\\C1305\\in\\20260919_C1305.MP4",
+  "final": "F:\\1KeyTranscoder\\work\\p0_full\\C1305\\out1\\.1ktwork\\20260919_C1305-b2708f56\\final.mp4",
+  "summary": {
+    "PRESERVED": 37,
+    "MODIFIED": 0,
+    "MISSING": 0,
+    "UNKNOWN": 0
+  },
+  "structural_success": true,
+  "critical_missing": [],
+  "critical_modified": [],
+  "items": [
+    {
+      "item": "ftyp.brands",
+      "status": "PRESERVED",
+      "detail": "XAVC 17506303"
+    },
+    {
+      "item": "timeline.movie_timescale",
+      "status": "PRESERVED",
+      "detail": "'60000'"
+    },
+    {
+      "item": "timeline.movie_duration",
+      "status": "PRESERVED",
+      "detail": "'288438150'"
+    },
+    {
+      "item": "track_count",
+      "status": "PRESERVED",
+      "detail": "6"
+    },
+    {
+      "item": "video.resolution",
+      "status": "PRESERVED",
+      "detail": "3840x2160"
+    },
+    {
+      "item": "video.frame_count",
+      "status": "PRESERVED",
+      "detail": "'288150'"
+    },
+    {
+      "item": "video.frame_rate",
+      "status": "PRESERVED",
+      "detail": "'60000/1001'"
+    },
+    {
+      "item": "video.color_primaries",
+      "status": "PRESERVED",
+      "detail": "'bt709'"
+    },
+    {
+      "item": "video.color_transfer",
+      "status": "PRESERVED",
+      "detail": "'bt709'"
+    },
+    {
+      "item": "video.color_space",
+      "status": "PRESERVED",
+      "detail": "'bt709'"
+    },
+    {
+      "item": "video.color_range",
+      "status": "PRESERVED",
+      "detail": "'tv'"
+    },
+    {
+      "item": "video.timescale",
+      "status": "PRESERVED",
+      "detail": "60000"
+    },
+    {
+      "item": "video.track_duration",
+      "status": "PRESERVED",
+      "detail": "288438150"
+    },
+    {
+      "item": "video.stts",
+      "status": "PRESERVED",
+      "detail": "[[288150, 1001]]"
+    },
+    {
+      "item": "video.elst",
+      "status": "PRESERVED",
+      "detail": "durations match"
+    },
+    {
+      "item": "video.codec",
+      "status": "PRESERVED",
+      "detail": "original=hevc final=hevc (hevc expected)"
+    },
+    {
+      "item": "video.encode",
+      "status": "PRESERVED",
+      "detail": "video re-encoded, temporally 1:1"
+    },
+    {
+      "item": "audio.streams",
+      "status": "PRESERVED",
+      "detail": "[('pcm_s24be', '48000', 1, 's32'), ('pcm_s24be', '48000', 1, 's32'), ('pcm_s24be', '48000', 1, 's32'), ('pcm_s24be', '48000', 1, 's32')]"
+    },
+    {
+      "item": "audio.tracks",
+      "status": "PRESERVED",
+      "detail": "[('ipcm', 48000, 230750520, 288438150, 230750520), ('ipcm', 48000, 230750520, 288438150, 230750520), ('ipcm', 48000, 230750520, 288438150, 230750520), ('ipcm', 48000, 230750520, 288438150, 230750520)]"
+    },
+    {
+      "item": "audio.sample_rate",
+      "status": "PRESERVED",
+      "detail": "'48000'"
+    },
+    {
+      "item": "audio.channels",
+      "status": "PRESERVED",
+      "detail": "1"
+    },
+    {
+      "item": "audio.sample_entry",
+      "status": "PRESERVED",
+      "detail": "'ipcm'"
+    },
+    {
+      "item": "audio.track_duration",
+      "status": "PRESERVED",
+      "detail": "288438150"
+    },
+    {
+      "item": "audio.duration",
+      "status": "PRESERVED",
+      "detail": "4807.302s vs 4807.302s"
+    },
+    {
+      "item": "rtmd.sample_entry",
+      "status": "PRESERVED",
+      "detail": "'rtmd'"
+    },
+    {
+      "item": "rtmd.handler",
+      "status": "PRESERVED",
+      "detail": "'meta'"
+    },
+    {
+      "item": "rtmd.timescale",
+      "status": "PRESERVED",
+      "detail": "60000"
+    },
+    {
+      "item": "rtmd.sample_count",
+      "status": "PRESERVED",
+      "detail": "288150"
+    },
+    {
+      "item": "rtmd.constant_sample_size",
+      "status": "PRESERVED",
+      "detail": "19456"
+    },
+    {
+      "item": "rtmd.stts",
+      "status": "PRESERVED",
+      "detail": "[[288150, 1001]]"
+    },
+    {
+      "item": "rtmd.duration",
+      "status": "PRESERVED",
+      "detail": "288438150"
+    },
+    {
+      "item": "rtmd.track_duration",
+      "status": "PRESERVED",
+      "detail": "288438150"
+    },
+    {
+      "item": "rtmd.elst",
+      "status": "PRESERVED",
+      "detail": "[[288438150, 0]]"
+    },
+    {
+      "item": "rtmd.payload_sha256",
+      "status": "PRESERVED",
+      "detail": "'2e4c24e7dd3bcc8c3972c1a9b2532f55c58f445badb16e8c49da3faa93c064b0'"
+    },
+    {
+      "item": "rtmd.tref_cdsc",
+      "status": "PRESERVED",
+      "detail": ""
+    },
+    {
+      "item": "rtmd.timecode_tag",
+      "status": "PRESERVED",
+      "detail": "00:00:00:00"
+    },
+    {
+      "item": "nrtm.meta",
+      "status": "PRESERVED",
+      "detail": "hdlr=nrtm"
+    }
+  ],
+  "gyroflow": {
+    "status": "SKIPPED",
+    "detail": "check=basic — consumer-side (Gyroflow) validation is not part of this level; container structure alone does not prove the metadata is readable downstream."
+  },
+  "remux": {
+    "mode": "sony-xavc",
+    "kind": "sony",
+    "source_bytes": 53489618518,
+    "output_bytes": 53451042261,
+    "saved_bytes": 38576257,
+    "saved_pct": 0.072,
+    "check_level": "basic",
+    "no_metadata": false,
+    "audio_replaced": true,
+    "sync_status": "applied",
+    "attempt": 1
+  },
+  "channel_sync": {
+    "status": "applied",
+    "detail": "measure -> fix -> verify OK (2/4 fixed)",
+    "anchor_stream": 0,
+    "result_scope": "file",
+    "file_copied": false,
+    "audio_files": [
+      "audio_0.mov",
+      "audio_1.mov",
+      "audio_2.mov",
+      "audio_3.mov"
+    ],
+    "fixed_files": [
+      "audio_2.mov",
+      "audio_3.mov"
+    ],
+    "channels": [
+      {
+        "stream": 0,
+        "decision": "anchor",
+        "shift_samples": null,
+        "reason": null
+      },
+      {
+        "stream": 1,
+        "decision": "already_aligned",
+        "shift_samples": null,
+        "reason": null
+      },
+      {
+        "stream": 2,
+        "decision": "fixed",
+        "shift_samples": null,
+        "reason": null
+      },
+      {
+        "stream": 3,
+        "decision": "fixed",
+        "shift_samples": null,
+        "reason": null
+      }
+    ],
+    "long_take": {
+      "path": "time_varying",
+      "reason": null,
+      "trigger": {
+        "CH3": "non_constant",
+        "CH4": "non_constant"
+      },
+      "rounds": 2
+    }
+  }
+}

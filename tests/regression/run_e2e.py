@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Stratified end-to-end runs of the transparent channel-sync path.
+"""Stratified end-to-end runs of the lossless `--remux --channel-sync` path.
 
 Sampling frame (stated so the sample cannot be mistaken for the population):
 
@@ -8,7 +8,7 @@ Sampling frame (stated so the sample cannot be mistaken for the population):
   channel-sync eligible (4 mono PCM streams) and **80** are not.  Every
   eligible clip is already covered *decision-level* in T5/T6 (the OFF and ON
   arms over all 226).  This tier re-runs a **deliberate stratified sample**
-  through the real container path, because a transparent run writes a
+  through the real container path, because a remux run writes a
   multi-hundred-MB container and the 50 GB long takes cannot be remuxed here.
 
   One clip per stratum, chosen for the property the stratum tests — not the
@@ -17,16 +17,28 @@ Sampling frame (stated so the sample cannot be mistaken for the population):
     applied / large shift   (~20 ms, CH2)      -> uuid+tref+nrtm restoration
     applied / large shift   (~22 ms, CH1)      -> non-CH2 mover, order check
     applied / small shift   (<1 ms, CH2)       -> sub-millisecond integer shift
-    already_aligned                            -> byte-identical copy branch
-    measure_failed                             -> failure => source copy
-    grouped anchor enabled                     -> flag reaches the transparent path
+    already_aligned                            -> rebuilt container, audio kept
+    measure_failed                             -> rebuilt container, audio kept
+    grouped anchor enabled                     -> flag reaches the remux path
+
+  v0.9.24 (transparent mode removed): a remux run **always rebuilds** the
+  container, so the old "already_aligned => byte-identical copy" branch is
+  gone.  The acceptance facts are now:
+      * video packet payload is identical (ffmpeg streamhash of v:0), and
+      * the remux hard check passed (per-file `logs/remux_reports/*.json`).
+  `--keep-work` is passed so the channel_sync decisions stay inspectable.
 
   `--check` levels are spread across the sample so all three are exercised on
   real media rather than asserted.
+
+  Fixture roots can be relocated with KTS_E2E_ROOT / KTS_E2E_MEDIA /
+  KTS_E2E_MEDIA_LONG / KTS_E2E_VT (defaults keep the original E: paths).  A
+  missing clip is a hard error — no run is inferred from absence.
 """
 from __future__ import annotations
 
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -40,10 +52,13 @@ sys.path.insert(0, str(REPO))
 HERE = Path(__file__).resolve().parent
 OUT = REPO / "work" / "regression_r087" / "out"
 LOGS = REPO / "work" / "regression_r087" / "logs"
-MEDIA = Path(r"E:\1kt_media\speech")
-MEDIA_LONG = Path(r"E:\1kt_media\long")
-VTDIR = Path(r"E:\1kt_vt\in")
-WORK = Path(r"E:\1kt_regress_v087")
+FIXTURE_ROOT = Path(
+    os.environ.get("KTS_E2E_ROOT", r"E:\1kt_regress_v087"))
+MEDIA = Path(os.environ.get("KTS_E2E_MEDIA", r"E:\1kt_media\speech"))
+MEDIA_LONG = Path(os.environ.get("KTS_E2E_MEDIA_LONG", r"E:\1kt_media\long"))
+VTDIR = Path(os.environ.get("KTS_E2E_VT", r"E:\1kt_vt\in"))
+WORK = FIXTURE_ROOT
+FFMPEG = REPO / "tools" / "ffmpeg.exe"
 
 CORPUS_OFF = OUT / "corpus_off_r087.json"
 
@@ -53,8 +68,8 @@ SAMPLES = [
     ("E2", "20260904_C1197.MP4", "applied_large_CH1", "basic", []),
     ("E3", "20260904_C1182.MP4", "applied_large_CH2b", "advanced", []),
     ("E4", "20260904_C1183.MP4", "applied_small_subms", "full", []),
-    ("E5", "20260903_C1158.MP4", "already_aligned_copy", "full", []),
-    ("E6", "20260903_C1083.MP4", "measure_failed_copy", "full", []),
+    ("E5", "20260903_C1158.MP4", "already_aligned_rebuilt", "full", []),
+    ("E6", "20260903_C1083.MP4", "measure_failed_rebuilt", "full", []),
     ("E7", "20260904_C1214.MP4", "grouped_enabled", "basic",
      ["--channel-sync-groups"]),
 ]
@@ -72,6 +87,22 @@ def find_clip(name: str) -> Path:
 
 
 def decisions_of(outdir: Path) -> dict:
+    """Per-file channel_sync decisions from the remux report.
+
+    v0.9.24: the transparent-mode JSON in the job work dir is no longer the
+    product output.  The remux path writes every file's report to
+    ``<out>/logs/remux_reports/<stem>.json`` and embeds the channel-sync
+    summary there as ``report["channel_sync"]``.  The work-dir JSON is kept as
+    a fallback for runs that still use it (`--keep-work` preserves it).
+    """
+    for p in sorted((outdir / "logs" / "remux_reports").glob("*.json")):
+        try:
+            rep = json.loads(p.read_text(encoding="utf-8"))
+        except (json.JSONDecodeError, OSError):
+            continue
+        block = rep.get("channel_sync")
+        if isinstance(block, dict):
+            return block
     hits = sorted(outdir.rglob("channel_sync_*.json"))
     if not hits:
         return {}
@@ -79,6 +110,34 @@ def decisions_of(outdir: Path) -> dict:
         return json.loads(hits[-1].read_text(encoding="utf-8"))
     except json.JSONDecodeError:
         return {}
+
+
+def remux_report_of(outdir: Path) -> dict:
+    """Per-file remux report (hard-check facts live here)."""
+    for p in sorted((outdir / "logs" / "remux_reports").glob("*.json")):
+        try:
+            return json.loads(p.read_text(encoding="utf-8"))
+        except (json.JSONDecodeError, OSError):
+            continue
+    return {}
+
+
+def stream_md5(path: Path, stream: str = "v:0") -> str:
+    """ffmpeg packet-payload streamhash of one stream (external check)."""
+    if not FFMPEG.is_file():
+        return ""
+    proc = subprocess.run(
+        [str(FFMPEG), "-v", "error", "-nostdin", "-i", str(path),
+         "-map", f"0:{stream}", "-c", "copy",
+         "-f", "streamhash", "-hash", "md5", "-"],
+        stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE, text=True, encoding="utf-8",
+        errors="replace", check=False,
+    )
+    text = (proc.stdout or "").strip()
+    if proc.returncode != 0 or "MD5=" not in text:
+        return ""
+    return text.rsplit("MD5=", 1)[1].strip().splitlines()[0]
 
 
 def shifts_of(dec: dict) -> dict:
@@ -103,34 +162,22 @@ def anchor_key_of(dec: dict) -> str:
 
 
 def parse_log(logpath: Path) -> dict:
-    """Pull the check-level facts back out of the per-run log."""
+    """Pull the check-level facts back out of the per-run log (remux path)."""
     if not logpath.is_file():
         return {}
     text = logpath.read_text(encoding="utf-8", errors="replace")
     facts: dict = {}
-    m = re.search(
-        r"\[CHECK\] \S+ \| level=(\S+) PRESERVED=(\S+) MODIFIED=(\S+) "
-        r"MISSING=(\S+) structural_success=(\S+) quality=(\S+)", text)
-    if m:
-        facts["check"] = {
-            "level": m.group(1),
-            "PRESERVED": m.group(2), "MODIFIED": m.group(3),
-            "MISSING": m.group(4),
-            "structural_success": m.group(5), "quality": m.group(6),
-        }
-    m = re.search(r"\[CHECK\] \S+ \| level=(\S+) \| (\S+)", text)
-    if m:
-        facts["check_status"] = m.group(2)
-    m = re.search(r"selfcheck[: ]\s*(\w+)\s*(\{[^}]*\})", text)
-    if m:
-        facts["selfcheck"] = {"verdict": m.group(1), "counts": m.group(2)}
-    m = re.search(r"Gyroflow[^\n]*(PASS|FAIL)[^\n]*", text)
-    if m:
-        facts["gyroflow_line"] = m.group(0).strip()[:300]
+    # remux hard-check lines (sony: preservation checker; dji: dji check;
+    # generic: "generic check PASS: ..."; no-metadata: container/frame PASS).
     for key, pat in (
-        ("sync_ok", r"\[SYNC-OK\][^\n]*"),
-        ("sync_skip", r"\[SYNC-SKIP\][^\n]*"),
-        ("check_failed", r"check_failed=(\d+)"),
+        ("generic_check", r"generic check PASS:[^\n]*"),
+        ("container_check", r"container/frame check PASS[^\n]*"),
+        ("sony_validate", r"validating source vs remuxed file[^\n]*"),
+        ("dji_validate", r"DJI rebuild: validating[^\n]*"),
+        ("sync_applied", r"\[SYNC\] \S+ \| applied: \d+ audio stream[^\n]*"),
+        ("sync_kept", r"\[SYNC\] \S+ \| \w+: [^\n]*keeping source audio[^\n]*"),
+        ("remux_ok", r"\[OK\] \S+ \|[^\n]*"),
+        ("remux_fail", r"\[CHECK-FAIL\][^\n]*"),
     ):
         m = re.search(pat, text)
         if m:
@@ -139,13 +186,13 @@ def parse_log(logpath: Path) -> dict:
     if m:
         facts["uuid"] = {"gpac_present": int(m.group(1)),
                          "inserted": int(m.group(2))}
+    m = re.search(r"metadata verified — track ids ([^\n]*)", text)
+    if m:
+        facts["fast_restore_verify"] = m.group(1)[:200]
     m = re.search(r"Sony metadata — (\d+) 元数据轨", text)
     if m:
         facts["sony_meta_tracks"] = int(m.group(1))
-    m = re.search(r"transparent remux — 按源轨顺序 \[([^\]]*)\]", text)
-    if m:
-        facts["remux_order"] = [x.strip() for x in m.group(1).split(",")]
-    facts["check_na_info"] = ("PMS/SSIM 抽样在本模式下**不适用**"
+    facts["check_na_info"] = ("PSNR/SSIM 抽样在本模式下**不适用**"
                               in text or "SKIPPED_NOT_APPLICABLE" in text)
     return facts
 
@@ -169,8 +216,8 @@ def run_one(sid: str, clip_name: str, stratum: str, level: str,
     cmd = [
         sys.executable, str(REPO / "1kt.py"),
         "--input", str(inp), "--output", str(outp),
-        "--channel-sync-transparent", "--check", level,
-        "--headless", "--log-level", "info",
+        "--remux", "--channel-sync", "--check", level,
+        "--keep-work", "--headless", "--log-level", "info",
     ] + extra
     t0 = time.perf_counter()
     r = subprocess.run(cmd, cwd=str(REPO), stdin=subprocess.DEVNULL,
@@ -181,7 +228,10 @@ def run_one(sid: str, clip_name: str, stratum: str, level: str,
     (LOGS / f"{sid}_run.log").write_text(r.stdout or "", encoding="utf-8",
                                          errors="replace")
     dst = outp / src.name
-    dec = decisions_of(outp / ".1ktwork")
+    dec = decisions_of(outp)
+    report = remux_report_of(outp)
+    v_src = stream_md5(src)
+    v_dst = stream_md5(dst) if dst.is_file() else ""
     rec = {
         "id": sid, "clip": clip_name, "stratum": stratum, "level": level,
         "extra_args": extra, "rc": r.returncode, "elapsed_s": elapsed,
@@ -189,9 +239,16 @@ def run_one(sid: str, clip_name: str, stratum: str, level: str,
         "dst_exists": dst.is_file(),
         "dst_size": dst.stat().st_size if dst.is_file() else 0,
         "src_size": src.stat().st_size,
+        # v0.9.24: a remux run always rebuilds the container, so byte identity
+        # is INFORMATIONAL only; the acceptance facts are video streamhash
+        # equality + a passing hard check (below).
         "byte_identical": (dst.is_file()
                            and dst.stat().st_size == src.stat().st_size
                            and _sha(dst) == _sha(src)),
+        "video_streamhash_equal": bool(v_src) and v_src == v_dst,
+        "check_pass": (report.get("status") == "PASS"
+                       or report.get("structural_success") is True),
+        "remux": report.get("remux") or {},
         "status": dec.get("status"),
         "shifts": shifts_of(dec),
         "anchor": anchor_key_of(dec),
@@ -245,6 +302,8 @@ def main() -> int:
         skipped = [k for k, x in rv.items() if x.get("ok") is None]
         print(f"[{sid}] {clip:<22} {stratum:<20} rc={rec['rc']} "
               f"{rec['elapsed_s']:>7}s status={rec['status']} "
+              f"vhash={'SAME' if rec['video_streamhash_equal'] else 'DIFF'} "
+              f"check={'PASS' if rec['check_pass'] else 'FAIL'} "
               f"bytecopy={rec['byte_identical']} "
               f"order={'SAME' if v.get('stream_order_preserved') else 'DIFF'} "
               f"ftyp={'SAME' if st.get('ftyp_major_brand_same') else 'DIFF'} "
@@ -254,8 +313,7 @@ def main() -> int:
               f"{v.get('uuid', {}).get('out_count')} "
               f"changed={v.get('streams_changed')} bad_res={bad} "
               f"unmeasurable={skipped} "
-              f"gyro={(v.get('gyroflow') or {}).get('status')} "
-              f"check={(rec['log_facts'].get('check') or {}).get('structural_success')}",
+              f"gyro={(v.get('gyroflow') or {}).get('status')}",
               flush=True)
         dest.write_text(json.dumps(rows, ensure_ascii=False, indent=1,
                                    default=str), encoding="utf-8")

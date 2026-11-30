@@ -1,0 +1,15 @@
+{
+  "observation": "one default C1305 run produced a different output SHA and a different audio_2 stream while a repeat produced the expected SHA; long-take residual/curve for target2 differed at one anchor",
+  "bad_run": {
+    "sha": "42f216cb9ba4beffe527f9abaed9e1e9d73dfd1ef12632df08e8188f701c7810",
+    "audio2_sha": "7c5594d7eaeba36700918d87fa1b8b18ecd4cdd921c8575073e53691fe8e3b73",
+    "long_take_target2_anchor_480": "1023"
+  },
+  "good_run": {
+    "sha": "281adbd0afb78b7fd10535f4d449203b3fdbf50371c1336fd146b1283d03de87",
+    "audio2_sha": "d7228acc56c64f9f0e76828ae3ca6721207aafc01678826dae5999cefc978cac",
+    "long_take_target2_anchor_480": "1022"
+  },
+  "reachability": "one anomaly observed after many expected runs; not yet root-caused. Suspected GPU engine/plan state or concurrent long-take processing; needs repeated-run determinism test before release.",
+  "status": "UNRESOLVED / must review before commit"
+}

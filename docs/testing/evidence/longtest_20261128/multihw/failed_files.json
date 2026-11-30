@@ -1,0 +1,24 @@
+[
+  {
+    "timestamp": "2026-11-28 22:27:16",
+    "source": "F:\\1KeyTranscoder\\work\\longtest_20261128\\multihw\\in\\20261126_C1842.MP4",
+    "preset": "FAST",
+    "backend": "qsv",
+    "stage": "encode",
+    "error": "see per-file log",
+    "error_summary": "--------------------------------------------------------------------------------\nHEVC encoding with B frames and LookaheadDepth on Windows might cause GPU hang with some Intel graphics drivers.\nLookaheadDepth will be disabled. If LookaheadDepth is required, try --bframes 0 and verify the result.\nMFXENCODE:   Failed to get required buffer size for MFXENCODE: invalid video parameters.\nFailed to initialize encoder. : invalid video parameters.\n\n\nQSVEncC.exe finished with error!",
+    "error_detail_file": "F:\\1KeyTranscoder\\work\\longtest_20261128\\multihw\\out\\logs\\failed_details\\20261126_C1842-4735070d_20261128_222716.txt",
+    "log_path": "F:\\1KeyTranscoder\\work\\longtest_20261128\\multihw\\out\\logs\\files\\20261126_C1842_FAST.log"
+  },
+  {
+    "timestamp": "2026-11-28 22:27:31",
+    "source": "F:\\1KeyTranscoder\\work\\longtest_20261128\\multihw\\in\\20261126_C1819.MP4",
+    "preset": "FAST",
+    "backend": "qsv",
+    "stage": "encode",
+    "error": "see per-file log",
+    "error_summary": "--------------------------------------------------------------------------------\nHEVC encoding with B frames and LookaheadDepth on Windows might cause GPU hang with some Intel graphics drivers.\nLookaheadDepth will be disabled. If LookaheadDepth is required, try --bframes 0 and verify the result.\nMFXENCODE:   Failed to get required buffer size for MFXENCODE: invalid video parameters.\nFailed to initialize encoder. : invalid video parameters.\n\n\nQSVEncC.exe finished with error!",
+    "error_detail_file": "F:\\1KeyTranscoder\\work\\longtest_20261128\\multihw\\out\\logs\\failed_details\\20261126_C1819-b2c55da8_20261128_222731.txt",
+    "log_path": "F:\\1KeyTranscoder\\work\\longtest_20261128\\multihw\\out\\logs\\files\\20261126_C1819_FAST.log"
+  }
+]

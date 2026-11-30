@@ -1,0 +1,26 @@
+{
+  "paused_at": "2026-11-28T21:48:23+08:00",
+  "reason": "用户要求暂停",
+  "completed_before_pause": [
+    "53-file full batch: rc0, 172.6 min, 53/53 outputs, failed=0",
+    "batch idempotency: rc0, 15.8 s, skipped=53, SHA256 unchanged",
+    "4K speed matrix: 22/22 rc0",
+    "1080p speed matrix: 22/22 rc0",
+    "conversion checks: 4/4 rc0",
+    "watchfolder soak: PASS"
+  ],
+  "paused_in_progress": {
+    "advanced Gyroflow C1305": {
+      "channel_sync": "applied (2/4 channels fixed, scope=file; 4 audio streams replaced)",
+      "gyroflow": "started 21:42:48; paused while Gyroflow was running",
+      "final_output": "not produced/finalized (only .1ktwork/logs)",
+      "note": "first workspace-write run had channel-sync WinError 5 and verify 13/17; full-access rerun fixed channel-sync but was paused before Gyroflow/verify completed"
+    }
+  },
+  "free_gb": 145.2,
+  "resolved": {
+    "resumed_at": "2026-11-28T21:55:10+08:00",
+    "completed_at": "2026-11-28T22:22:53+08:00",
+    "advanced_gyroflow": "PASS, verify 21/21, channel-sync applied=1"
+  }
+}

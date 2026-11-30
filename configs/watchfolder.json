@@ -1,0 +1,18 @@
+{
+  "_comment": "1KeyTranscoder watchfolder sample config. Paths are resolved relative to THIS file's directory (configs/), so '..' is the repository root. See docs/watchfolder.md for the full schema, defaults and semantics.",
+  "_comment_mode": "'mode': 'encode' (default) runs 1kt.py encode; 'remux' runs 1kt.py --remux --channel-sync (the only lossless mode; no repair mode here).",
+  "input": "../watch_input",
+  "output": "../watch_output",
+  "encoder": "nvenc",
+  "preset": "hq",
+  "mode": "encode",
+  "interval_seconds": 60,
+  "settle_seconds": 10,
+  "processed_dir": "../watch_processed",
+  "failed_dir": "../watch_failed",
+  "staging_dir": "../watch_output/.watch_staging",
+  "state_file": "../watch_output/.watch_state.json",
+  "log_file": "../watch_output/watchfolder.log",
+  "headless": true,
+  "single_instance": true
+}

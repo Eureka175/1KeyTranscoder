@@ -7,6 +7,12 @@
 > NVIDIA GeForce RTX 5070 Laptop（8 GB，driver 596.36），
 > Intel Arc 140T 核显（16 GB，driver 32.0.101.8974）
 >
+> **v0.9.24 目录整理注**：配置文件已从仓库根目录迁到 `configs/`
+> （`configs/nvenc.json` / `configs/qsv.json` / `configs/vce.json` /
+> `configs/x265.json` 等）。下文把 `nvenc.json` / `qsv.json` / `vce.json` /
+> `x265.json` 当作**文件**提及处，均指 `configs/` 下的同名文件；作为档位/
+> profile 名称的提及保持不变。
+>
 > ⚠️ **§4.3 与 §8 的"解码恒软解 `--avsw`"已不是当前策略。** 本文记录的是
 > v0.3.0-beta 时代的决定（当时硬解 reader 无可用构建，`avsw` 是唯一帧精确路径）。
 > 现行解码架构见 [`architecture.md`](architecture.md) §8：
@@ -29,11 +35,11 @@
 ## 1. 背景与目标
 
 1KeyTranscoder 目前的视频编码后端只有 libx265（FFmpeg），NVENC/QSV/VCE
-在 `encoders/base.py` 中仅定义了协议、在 `nvenc.json` / `qsv.json` /
-`vce.json` 中已备好档位参数。本报告覆盖：
+在 `encoders/base.py` 中仅定义了协议、在 `configs/nvenc.json` /
+`configs/qsv.json` / `configs/vce.json` 中已备好档位参数。本报告覆盖：
 
 - **硬件后端落地**：以 NVEncC（rigaya）为第一后端、QSVEncC 为辅，复用
-  已定稿的 `nvenc.json` / `qsv.json` 参数（不重新标定）；
+  已定稿的 `configs/nvenc.json` / `configs/qsv.json` 参数（不重新标定）；
 - **元数据保留兼容性**：硬件后端替换 x265 后，Sony 保留管线
   （MP4Box 重建 → 结构校验 → Gyroflow 消费端校验）必须继续全绿；
 - **落盘最小化**：削除中间产物冗余写入与成功后的无限残留；
@@ -114,8 +120,8 @@ Sony XAVC 源 (rtmd 数据流检测, 保留路径):
 3. **视频流选择**：`build_video_command` 目前只收 `src_info`，需增补
    视频轨序号/track id（由 MP4Box `-diso` 探测，见 4.2）。
 
-后端选择挂在配置顶层 `"encoder"` 字段（`x265.json`/`nvenc.json`/
-`qsv.json` 均已具备），或 `--encoder` CLI；日志中的 `EFFECTIVE_X265`
+后端选择挂在配置顶层 `"encoder"` 字段（`configs/x265.json` /
+`configs/nvenc.json` / `configs/qsv.json` 均已具备），或 `--encoder` CLI；日志中的 `EFFECTIVE_X265`
 泛化为 `EFFECTIVE_<BACKEND>`，CSV schema 不变。
 
 ### 4.2 输入处理：直读 → strip 回退
@@ -164,7 +170,8 @@ track id —— 对多视频流源（DJI 封面图）反而更安全。
 | x265 | 保留 4:2:0/4:2:2/4:4:4（默认 10-bit；手动可 8/12-bit） | FFmpeg libx265 支持矩阵 |
 | NVENC AV1 / QSV AV1 / SVT-AV1 | 统一 4:2:0/10-bit（AV1 后端均 420-only）；源非 420 时告警 | AV1 能力 + 三 AV1 后端输出格式一致 |
 
-**planned depth 是权威值**：`nvenc.json` / `qsv.json` 的 `profile` 默认是
+**planned depth 是权威值**：`configs/nvenc.json` / `configs/qsv.json` 的
+`profile` 默认是
 `main10`，但 backend 会按 planned depth 在命令行末尾显式覆盖
 `--profile main`（8-bit）或 `main10`（10-bit）。2026-11-18 对齐测试发现
 旧行为会静默把 8-bit 计划提升为 Main10，使 `[FORMAT-PLAN]` 与实际输出

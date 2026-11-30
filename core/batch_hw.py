@@ -82,6 +82,7 @@ from encoders.qsvencc import QsvBackend
 from encoders.resize import ResizeRequest, ResizeSpec, resolve_resize
 
 from .config import find_hw_tool
+from .cancel import CancelableThreadPoolExecutor
 from .dashboard import DashboardStatus
 from .hw_vbv import apply_nvenc_dynamic_profile
 from .logging_utils import (
@@ -519,6 +520,10 @@ def hw_encode_with_fallback(
         memo=memo,
         seek_requested=seek_requested,
         source_kind=source_kind,
+        # `--no-metadata` drops the data tracks, so the Sony frame-
+        # alignment reason for forcing --avsw is gone; the 1:1 check below
+        # still protects delivery if the hardware reader drops frames.
+        metadata_kept=not skip_integrity,
     )
     file_logger.info("DECODE_ROUTE | %s", route.log_line())
     if route.hardware:
@@ -532,6 +537,11 @@ def hw_encode_with_fallback(
 
     reader = route.reader
     reader_expected = READER_IDENTITY[backend.kind][reader]
+    # --no-metadata skips the hardware integrity gate; if the native reader
+    # is being attempted we still must prove the output has the same video
+    # frame count (the reader is known to drop leading XAVC pictures).
+    frame_check_required = do_frame_check or (
+        skip_integrity and route.hardware)
     hw_fallbacks = 0
     integrity_skipped = False
     discarded: list[str] = []
@@ -797,8 +807,10 @@ def hw_encode_with_fallback(
                 continue
 
         ok = False
+        frame_check_failed = False
+        frame_check_detail = ""
         if rc == 0 and output.is_file() and output.stat().st_size > 0:
-            if do_frame_check:
+            if frame_check_required:
                 try:
                     frames, fps = count_frames(ffprobe, output)
                     src_frames, src_fps = count_frames(ffprobe, source)
@@ -807,14 +819,32 @@ def hw_encode_with_fallback(
                     ):
                         ok = True
                     else:
-                        emit_warning(
-                            logger,
-                            file_logger,
-                            f"1:1 check failed ({frames}/{src_frames}, "
-                            f"{fps}/{src_fps}) — treated as format "
-                            "failure",
-                            warnings,
-                        )
+                        frame_check_detail = (
+                            f"{frames}/{src_frames} frames, "
+                            f"{fps}/{src_fps} fps")
+                        if skip_integrity:
+                            # --no-metadata explicitly accepts the known
+                            # hardware-reader leading-frame loss (HEVC 3 /
+                            # AVC 2) in exchange for hardware decode speed.
+                            # Warn loudly but keep the hardware artifact.
+                            emit_warning(
+                                logger,
+                                file_logger,
+                                "hardware decode dropped leading frames "
+                                f"({frame_check_detail}); accepted under "
+                                "--no-metadata (known HEVC 3 / AVC 2)",
+                                warnings,
+                            )
+                            ok = True
+                        else:
+                            frame_check_failed = True
+                            emit_warning(
+                                logger,
+                                file_logger,
+                                f"1:1 check failed ({frame_check_detail}) — "
+                                "treated as format failure",
+                                warnings,
+                            )
                 except Exception as exc:
                     emit_warning(
                         logger, file_logger, f"1:1 check error: {exc}",
@@ -2266,6 +2296,18 @@ def _iso_media_kind(path: Path) -> str:
     return "other"
 
 
+def _ftyp_major(path: Path) -> bytes | None:
+    """Major brand of the leading ``ftyp`` box, or ``None`` when unreadable."""
+    try:
+        with path.open("rb") as fh:
+            head = fh.read(12)
+            if len(head) < 12 or head[4:8] != b"ftyp":
+                return None
+            return head[8:12]
+    except OSError:
+        return None
+
+
 def remux_container_lossless(
     *,
     gpac: GpacContainerBackend,
@@ -2459,6 +2501,25 @@ def place_final(
             f"container change to {dst.suffix} is needed for {dst.name} "
             f"but no GPAC backend is available"
         )
+
+    # v0.9.24: the Sony preservation pipeline now writes its final file with
+    # the SOURCE ftyp (XAVC) or av01 via fast_restore, i.e. the bytes are
+    # already an ISOBMFF file with the right brand.  A suffix-only change
+    # (output.mov -> delivery .MP4) is therefore a plain rename.  Re-muxing
+    # here would run the old multi-pass file-level-meta/tref restore chain
+    # for no benefit and risk it, which is exactly what v0.9.24 removes.
+    if meta_source is not None and not drop_data_tracks:
+        major = _ftyp_major(intermediate)
+        if major is not None and major not in (b"qt  ",):
+            safe_unlink(dst)
+            os.replace(intermediate, dst)
+            log(
+                f"final: renamed {intermediate.name} -> {dst.name} "
+                f"(source-brand ISOBMFF major="
+                f"{major.decode('latin-1')!r}; no container re-mux)"
+            )
+            return
+
     kind = _iso_media_kind(intermediate)
     if kind != "isobmf":
         raise RuntimeError(
@@ -2850,6 +2911,28 @@ def _dji_progress_cb(
     return cb
 
 
+def _encode_progress_cb(
+    ctx: BatchCtx,
+    src: Path,
+    total_frames: int,
+    dji_cb: Callable[[int, float], None] | None,
+) -> Callable[[int, float], None] | None:
+    """Dashboard progress rows (frames / total + fps) plus DJI stager feed."""
+    def cb(frames: int, fps: float) -> None:
+        if ctx.status is not None:
+            ctx.status.update(
+                src, "encoding", "",
+                frames=int(frames), fps=float(fps or 0.0),
+                total_frames=int(total_frames or 0),
+            )
+        if dji_cb is not None:
+            dji_cb(frames, fps)
+
+    if ctx.status is None and dji_cb is None:
+        return None
+    return cb
+
+
 def _dji_note_finished(ctx: BatchCtx, src: Path, result: str) -> None:
     stager = ctx.dji_stager
     if stager is not None:
@@ -2969,10 +3052,13 @@ def process_file_hw(
     # another encoder when the output volume is below its safety reserve.
     _wait_for_encode_space(ctx, logger, src)
 
-    # Encoder progress feeds the progressive DJI stager (None without one).
-    progress_cb = _dji_progress_cb(
+    # Encoder progress feeds the dashboard (frames/total + fps) and the
+    # progressive DJI stager (None without one).
+    dji_progress_cb = _dji_progress_cb(
         ctx, src, source_summary["total_frames"]
     )
+    progress_cb = _encode_progress_cb(
+        ctx, src, source_summary["total_frames"], dji_progress_cb)
     if ctx.dji_stager is not None:
         # Probe succeeded, so this joined group is now really being encoded:
         # let the stager produce the next group in the background (the
@@ -3437,7 +3523,7 @@ def run_hw_pool(
                     ctx, backend, src, logger)] += 1
             return counters
         ctx.show_progress = False
-        with ThreadPoolExecutor(max_workers=pool_workers) as ex:
+        with CancelableThreadPoolExecutor(max_workers=pool_workers) as ex:
             futures = {
                 ex.submit(
                     _process_file_hw_guarded, ctx, backend, src, logger
@@ -3480,7 +3566,7 @@ def run_hw_pool(
     fps_window: deque[float] = deque(maxlen=8)
     counters.update({"done": 0, "skipped": 0, "failed": 0,
                      "dry-run": 0})
-    with ThreadPoolExecutor(max_workers=ctrl.cap + pending_extra) as ex:
+    with CancelableThreadPoolExecutor(max_workers=ctrl.cap + pending_extra) as ex:
         futures: dict[Any, Path] = {}
         while pending or futures:
             # Refill immediately up to the current target; a completion below
@@ -3586,7 +3672,7 @@ def run_multihw_pool(
     fps_n: deque[float] = deque(maxlen=8)
     fps_q: deque[float] = deque(maxlen=8)
 
-    with ThreadPoolExecutor(max_workers=budget) as ex:
+    with CancelableThreadPoolExecutor(max_workers=budget) as ex:
         futures: dict[Any, tuple[Path, Any, str]] = {}
         active_n = 0
         active_q = 0

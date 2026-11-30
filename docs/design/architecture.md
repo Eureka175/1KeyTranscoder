@@ -10,41 +10,108 @@
 > 并已在 §11 列出。
 >
 > **适用范围**：`v0.7.1` 的已发布行为见 §6.1；`v0.8.0`（tag `v0.8.0`）的内容见
-> §6.2–§6.6。改动入口或管线时请同步更新本文档。
+> §6.2–§6.6。**v0.9.24 的入口变更（`--remux --channel-sync` 取代透明模式、
+> fast restore 成为唯一 Sony 容器恢复路径）见 §1、§1.1、§5.3 与 §6。**
+> 改动入口或管线时请同步更新本文档。
+
+> **v0.9.24 补充**：remux/编码的 fast-restore 落盘前会由
+> `preservation/creation_times.py` 把源 `mvhd`/`tkhd`/`mdhd` 的
+> creation/modification time 写回输出（GPAC 默认写 mux 时刻），使同一输入
+> 的两次 remux 输出整文件 SHA256 一致。Gyroflow 校验默认超时 3600 s，
+> 导出子进程以 BELOW_NORMAL 优先级运行并默认保留最后 2 个逻辑 CPU
+> （`KTS_GYROFLOW_AFFINITY`/`KTS_GYROFLOW_PRIORITY` 可调），避免全片导出
+> 把整机 CPU 打满卡死；可用 `KTS_GYROFLOW_MAX_BYTES` 在批量场景跳过超大
+> 文件的消费者校验。结构/载荷校验始终覆盖全文件。
 
 ---
 
-## 1. 两个入口，两种工作
+## 1. 入口与模式分流
 
 | 入口 | 作用 | 关键差异 |
 |---|---|---|
-| `1kt.py` | **主入口**：递归批量转码 + 元数据保留 | 需要编码器；走完整 probe→分类→编码→保留→验证 |
-| `watchfolder.py` | 轮询批处理 | 只负责轮询与转调，不含管线逻辑 |
+| `1kt.py` | **薄进程入口**（v0.9.24 起）：转调 `production/run.py::main()`，退出时清理控制台/DJI staging | 自身不含管线逻辑 |
+| `production/run.py` | **主入口编排**：参数解析（`production/cli.py`）后的模式分流与正常转码管线 | 需要编码器；走完整 probe→分类→编码→保留→验证 |
+| `scripts/watchfolder.py` | 轮询批处理 | 只负责轮询与转调，不含管线逻辑 |
 
-`1kt.py:1373 main()` 在解析参数后**先做一个二选一分支**，这是全文最重要的
-结构事实：
+`production/run.py::main()` 在解析参数后按模式分流（顺序：`--repair` →
+`--remux` → 正常转码），这是全文最重要的结构事实：
 
+```text
+1kt.py（薄入口）
+ └─ production/run.py::main()      ← argparse 在 production/cli.py::parse_args()
+     ├── --repair  →  production/repair_mode.py::repair_main()  ← 归档成品修复（不重新编码视频）
+     ├── --remux   →  core/remux.py::remux_main()              ← 唯一无损容器入口（v0.9.24）
+     └── 否则      →  正常转码管线（§3；编码实现 production/encode.py）
 ```
-main()
-├── --channel-sync-transparent  →  transparent_main()   ← 剪辑前预处理
-└── 否则                        →  正常转码管线（§3）
+
+**三个分支不共享编码逻辑。**
+
+* `remux_main()`（`core/remux.py`）**不编码视频**：重建容器、去掉 padding，
+  视频/音频/元数据轨 stream copy；`--channel-sync` 是**可选**音频对齐
+  （`applied` 时只替换 fixed 轨，其余终态音频 no-op）。Sony 容器元数据恢复
+  只走 `preservation/fast_restore.py`。它不读档位 JSON，也不需要编码器可用。
+* `repair_main()` 修复已产出成品，同样不重新编码视频。
+* 正常管线才解析 `--encoder` / 档位 JSON / 能力探测；编码实现位于
+  `production/encode.py`，管线编排位于 `production/run.py`。
+
+> **v0.9.24 模块拆分**：原 `1kt.py` 的 argparse 移到
+> `production/cli.py`、模式分派与编码管线编排移到 `production/run.py`、
+> 编码实现移到 `production/encode.py`、repair 模式移到
+> `production/repair_mode.py`、DJI 渐进 staging 的进程级清理移到
+> `production/dji_stage.py`、默认后端自动选择移到 `core/autoselect.py`。
+> `1kt.py` 只剩进程入口与退出清理。
+>
+> 同一轮**仓库布局整理**：配置 JSON 从根目录移到 `configs/`，辅助脚本
+> （`watchfolder.py` / `archive_repair.py` / `dji_join.py`）移到 `scripts/`，
+> release 构建/校验日志移到 `release/logs/`；根目录只剩程序入口/文档/许可/
+> 版本文件。见 §12 文件地图。
+
+> v0.9.24 起旧 `--channel-sync-transparent` 开关已删除（旧命令直接未知参数
+> 错误，无隐藏别名）；其“只改音频、不碰视频”的透明能力并入
+> `--remux --channel-sync`。`--channel-sync` 本身仍是“改音频”，`--remux`
+> 是“只重建容器、不编码视频”，两者组合即旧的透明预处理语义。
+
+### 1.1 `--remux`（唯一无损容器入口）
+
+```text
+remux_main()
+ ├─ 源分类          Sony XAVC (rtmd) / DJI (djmd|dbgi|tmcd) / generic（仅组合）
+ ├─ --dji-join      ProgressiveStager 无损连接分段（渐进 staging）
+ ├─ --channel-sync  run_channel_sync()
+ │                    applied         → 仅 fixed 轨重生成；其它轨 stream copy
+ │                    非 applied 终态  → 音频 no-op，容器照常重建
+ ├─ 容器重建
+ │                    Sony    → preservation.fast_restore（in-place 优先 →
+ │                              copy 兜底；两条都失败 = 文件失败）
+ │                    DJI     → GPAC 原生轨道复制（flat 落盘，保留 djmd/dbgi/tmcd）
+ │                    generic → GPAC 原生轨道复制（flat 落盘，仅 --remux --channel-sync）
+ ├─ 校验            Sony/DJI: --check 三档；generic: 固定硬校验；异步单 verifier 槽
+ │                   失败删产物 → 重试一次 → failed
+ └─ 收尾            XML sidecar（Sony/DJI 且未 --no-metadata）/ --jobs / --keep-work
 ```
 
-**两个分支不共享编码逻辑。**
-
-* `transparent_main()`（`1kt.py:1179`）**跳过视频编码**：视频与所有非音频流
-  `stream copy`，只对需要修正的音频轨重新生成。全部已对齐时输出与源文件
-  **字节级一致**（SHA256 相同）。它不读档位 JSON，也不需要编码器可用。
-* 正常管线才解析 `--encoder` / 档位 JSON / 能力探测。
-
-> 这条分支比它看起来重要：`--channel-sync` 是"改音频"，`--channel-sync-transparent`
-> 是"只改音频、不碰视频"。后者是**无损预处理**路径，前者是**转码 + 音频修正**。
+- `--remux` **总是重建容器**（去 padding）：不存在“全部已对齐 → 字节拷贝
+  源文件”或“文件级失败 → 源文件原样拷贝”的路径；
+- **源类型**：Sony XAVC、DJI 由流特征**自动识别**（DJI 不需要 `--dji-join`
+  即可重建未分组单文件）；非 Sony/DJI 的 MP4/MOV（generic）**仅
+  `--remux --channel-sync` 组合启用**，`--remux` 单独仍明确拒绝；
+- `--no-metadata`：Sony/DJI 剥元数据/数据轨，校验降为容器/帧 + 音频流；
+  generic 忽略该开关（保留非音视频轨）。与 `--channel-sync` 组合时先对齐
+  音频、再剥元数据/数据轨；
+- `--remux --audio-plan` 仍被拒绝；`--jobs` 只控制 remux 工作槽位，音频
+  测量有进程级全局 gate=1；`--keep-work` 保留
+  `<output>/.1ktwork/<job_id>/`（含 channel_sync JSON/音频中间文件/validate）；
+- 旧的多趟 GPAC 元数据恢复链（`-new` → `-ref`(reconstruct) → `-flat` →
+  `-brand` → uuid 插入 → item_type 补丁）**已弃用，不再被任何生产路径
+  调用**；`place_final` 的 MOV→MP4 单趟容器转换是既有落盘步骤，不属于
+  该恢复链，未删除。
 
 ---
 
 ## 2. 后端解析：谁决定用哪个编码器
 
-`1kt.py:1420-1458`，优先级从高到低，**四种来源互斥**：
+`production/run.py::main()`（v0.9.24 起；原 `1kt.py`），优先级从高到低，
+**四种来源互斥**：
 
 ```
 1. --config <file>            → 以 JSON 里的 "encoder" 字段为准
@@ -54,16 +121,22 @@ main()
 4. 都没给                      → resolve_default_backend() 能力优先自动选择
 ```
 
+> **配置文件位置（v0.9.24）**：档位/缩放 JSON 位于 `configs/`
+> （`configs/x265.json`、`configs/x265_scaling.json`、`configs/nvenc.json` …）。
+> `core/config.py::resolve_config_file()` 解析顺序：显式 `--config` 的绝对路径
+> 按原样、相对路径先相对项目根、再找 `configs/<name>`；默认档位 JSON 先找
+> 项目根（向后兼容旧布局）、再找 `configs/`。根目录不再存放配置 JSON。
+
 第 4 条是 **v0.6.2 的行为变更**，必须说清楚：
 
 ```python
-AUTOSELECT_ORDER = ("nvenc", "qsv")          # 1kt.py:1107
-HW_AUTOSELECT_FALLBACK = "x265"              # 1kt.py:1108
+AUTOSELECT_ORDER = ("nvenc", "qsv")          # core/autoselect.py
+HW_AUTOSELECT_FALLBACK = "x265"              # core/autoselect.py
 ```
 
 * 依次探测 NVENC → QSV，**每个后端都要求 `--check-features` 真的成功并报出
-  HEVC 编码能力**（`_hw_encoders_available()`，`1kt.py:1111`）。探测与执行用的是
-  同一个探针，所以"自动选中的"与"跑得起来的"不可能不一致。
+  HEVC 编码能力**（`core/autoselect.py::hw_encoders_available()`）。探测与执行
+  用的是同一个探针，所以"自动选中的"与"跑得起来的"不可能不一致。
 * 都不可用 → `x265`。
 * `--no-hw-autoselect` → 直接 `x265`，**不做任何探测**（恢复 v0.6.1 及更早行为）。
 
@@ -75,7 +148,7 @@ HW_AUTOSELECT_FALLBACK = "x265"              # 1kt.py:1108
 |---|---|---|
 | **后端选择** | 自动选择可以选到 x265（因为压根没有硬件后端） | `resolve_default_backend()` |
 | **单次运行** | 一旦选定硬件后端，**轨道内**绝不改成软件编码 | `hw_encode_with_fallback()` |
-| **硬件解码** | **两条独立路径**：`x265`/`svtav1` 走 FFmpeg 原生 NVDEC/QSV；`nvenc`/`qsv` 走各自编码器的 `--avhw` 读端。白名单外或探测不兼容时出声退到软件解码 | `encoders/hwdecode_ffmpeg.py`（FFmpeg 侧）、`encoders/hwdecode.py`（rigaya 侧）、`core/batch_hw.py` |
+| **硬件解码/格式转换** | **两条独立路径**：`x265`/`svtav1` 走 FFmpeg 原生 NVDEC/QSV，且 decode plan 会按编码目标格式用 `scale_cuda`/`vpp_qsv` 在 GPU 内完成 chroma/bit-depth 转换后再 `hwdownload`；`nvenc`/`qsv` 走各自编码器的 `--avhw` 读端（NVEncC/QSVEncC 在 CUDA/QSV 表面内做 output-csp/output-depth）。白名单外或探测不兼容时出声退到软件解码（4:2:2 10-bit 的 FFmpeg 硬解在现役 CUDA/QSV 上不可用，会明确记录原因） | `encoders/hwdecode_ffmpeg.py`（FFmpeg 侧）、`encoders/hwdecode.py`（rigaya 侧）、`core/batch_hw.py` |
 
 第三行是当前的实际状态，注意它与 v0.7.0 的差别：**解码器选择与编码器选择
 解耦**，两条路径各自的硬件优先策略都是内建行为，不再有 `--hw-decode` 开关；
@@ -109,10 +182,10 @@ HW_AUTOSELECT_FALLBACK = "x265"              # 1kt.py:1108
 ## 3. 正常转码管线
 
 ```
-1kt.py main()
+production/run.py::main()        （v0.9.24 起；1kt.py 只是薄进程入口）
   │
   ├─ 1. 工具链解析                find_executable / verify_executable（ffmpeg/ffprobe/GPAC/Gyroflow）
-  ├─ 2. 参数校验                  output 不得位于 input 之内（1kt.py:1384）
+  ├─ 2. 参数校验                  output 不得位于 input 之内（production/run.py）
   ├─ 3. 后端解析                  §2
   ├─ 4. 档位校验                  JSON 必须含全部 PRESETS（UHQ/HQ/SMALL/FAST）
   │
@@ -130,13 +203,14 @@ HW_AUTOSELECT_FALLBACK = "x265"              # 1kt.py:1108
           │     encode_one_hw_classic()   batch_hw.py:857   ← 其它：经典转码
           │
           ├─ hw_encode_with_fallback()     §2.2 三级降级梯
-          ├─ --channel-sync                core/channel_sync.py（§5，可选前置）
-          └─ 验证                          --check basic|advanced|full（§6）
+          ├─ --channel-sync                core/channel_sync.py（§6，可选前置）
+          └─ 验证                          --check basic|advanced|full（§7）
 ```
 
-`1kt.py` 自身仍是**薄编排器**：Sony/DJI 的硬件批量逻辑在
-`core/batch_hw.py`，`1kt.py` 里的 `encode_one_*` 系列是 **x265/SVT-AV1
-显式手动路径**，永不自动选中。**但"显式手动"不等于"低人一等"**：
+`production/run.py` + `production/encode.py` 仍是**薄编排器**：Sony/DJI 的
+硬件批量逻辑在 `core/batch_hw.py`，`production/encode.py` 里的
+`encode_one_*` 系列是 **x265/SVT-AV1 显式手动路径**，永不自动选中。
+**但"显式手动"不等于"低人一等"**：
 输出格式统一走 `encoders/format_policy.py`，元数据保留决策统一走
 `preservation/policy.py`，软件路径与硬件路径的 `FORMAT_PLAN` /
 `META_POLICY` 日志契约一致（2026-11-16 对齐）。两条路径的差别只剩
@@ -151,7 +225,7 @@ HW_AUTOSELECT_FALLBACK = "x265"              # 1kt.py:1108
 | **相机源识别** | `batch_hw.py:1323/1332` | 流清单特征（rtmd/djmd 等数据流） | 决定走哪条**保留管线** |
 | **效率分类** | `core/source_classifier.py` | 归一化 OB（bits per pixel-frame） | 决定**缩放规则** |
 
-效率分类阈值来自 `x265_scaling.json` / `svtav1_scaling.json` 的
+效率分类阈值来自 `configs/x265_scaling.json` / `configs/svtav1_scaling.json` 的
 `classification` 段（默认 `low_max=0.12`、`high_min=0.25`）：
 
 ```
@@ -174,18 +248,20 @@ HIGH_BITRATE_LONG_GOP norm >= high_min
 | 载荷 | **rtmd** 数据流（逐帧陀螺仪/镜头）、**nrtm** 镜头配置文件、**PROF/USMT** uuid box | **djmd** 数据流（运动四元数）、**dbgi**、**tmcd** 时码 |
 | 消费端校验 | — | **Gyroflow** 逐帧四元数比对 |
 | 实现 | `preservation/sony.py` + `preservation/pipeline.py:run_sony_pipeline()` | `preservation/dji.py` |
-| 容器重建 | GPAC（`preservation/gpac.py`） | GPAC |
+| 容器重建 | **fast restore**：`preservation/fast_restore.py`（in-place 优先、copy 兜底；旧多趟 GPAC 链已弃用，见 §5.3） | GPAC（`preservation/gpac.py`）原生轨道复制 |
 | 低位解析 | `preservation/isobmf.py`（752 行，自建 ISO-BMF 读写） | 同 |
 
 ### 5.0 决策必须同源（2026-11-16 对齐）
 
 `preservation/policy.py::resolve_metadata_plan()` 是 **唯一**的保留策略
-决策入口，硬件路径（`core/batch_hw.py`）与软件路径（`1kt.py`）都调用它：
+决策入口，硬件路径（`core/batch_hw.py`）与软件路径（`production/encode.py`，
+原 `1kt.py`）都调用它：
 同一套 Sony/DJI 检测、同一优先级（`--no-metadata` > 分段连接强制保留 >
 `--preserve-metadata` > DJI Action 默认），同一组 `META_POLICY` 日志。
 后端只决定“保留载荷如何重建容器”，不决定“是否保留”。
 
-> 历史问题：这两段决策曾在 `batch_hw.py` 与 `1kt.py` 各写一份，属于
+> 历史问题：这两段决策曾在 `batch_hw.py` 与主入口（现
+> `production/encode.py`）各写一份，属于
 > legacy 重复实现；已合并，见 `preservation/policy.py` 及 L1 用例
 > `metapol:`。
 
@@ -196,7 +272,10 @@ HIGH_BITRATE_LONG_GOP norm >= high_min
       manifest 存在且 movie_timescale>0 且音轨列表完整 → 复用（跳过抽取）
       （旧 POC manifest 缺这些字段 → 视为不可用，重新抽取）
 2. 视频编码（由调用方注入 encode_video 回调）
-3. 用 bundle 重建容器，恢复 XAVC brand
+3. 用 bundle 重建容器，恢复 XAVC brand（**v0.9.24：容器层由 fast restore
+   补齐**——GPAC 平铺写最终文件，`preservation.fast_restore` 一次顺序读写
+   重建 ftyp/root-uuid/meta/tref/音频 sample entry；in-place 优先、copy
+   兜底；失败即该文件失败，不再回退多趟 GPAC 链）
 4. 写出 work_dir/final/output.mov + report.json
 5. 续跑判定：仅当 report.json 里 structural_success == True 才认为完成
       —— 失败运行的缓存报告**不得**阻止重试
@@ -221,6 +300,42 @@ AV1 统一输出 4:2:0/**10-bit**（NVENC AV1 / QSV AV1 / SVT-AV1 三个后端
 视频中间文件位置也不同：HEVC 用 `video/encoded.mov`，AV1 用 `.mp4`
 （ffmpeg 9 的 MOV muxer 不接受 AV1）。
 
+### 5.3 Sony 容器恢复：fast restore 是唯一路径（v0.9.24）
+
+历史上 Sony 容器恢复走多趟 GPAC 链：`-new` mux → `-ref`(reconstruct) →
+`-flat` → `-brand` → uuid 字节插入 → item_type 补丁。每一步都整文件重写，
+50 GiB 素材上实测 `-ref` 单步 17 分钟推进不到 1 GiB，长镜头素材不可用。
+
+v0.9.24 起**全部 Sony 容器元数据恢复统一走 `preservation/fast_restore.py`**
+（入口编排在 `preservation/transparent_restore.py::restore_sony_container`）：
+
+```text
+GPAC -new -flat 写最终文件（brand 选成与源 ftyp 等长）
+        ↓
+fast_restore_inplace（只补 ftyp/moov/uuid/file-meta/音频 sample entry，
+                     mdat 不动）
+        ↓ 不适用/失败
+fast_restore_from_stage（一次顺序读写重建整个容器）
+        ↓ 失败
+文件失败（不再回退多趟 GPAC 恢复）
+```
+
+> 若源 ftyp 无法调成与 stage 等长，跳过 in-place 直接走 copy 兜底；两条
+> 快速路径都失败即该文件失败。
+
+- **编码路径**（`preservation/pipeline.py::run_sony_pipeline`）、**remux 的
+  Sony 分支**（`core/remux.py::remux_one`）、**repair 的透明重封装路径**
+  （`scripts/archive_repair.py` 注入 `core/channel_sync.py` 的
+  `restore_metadata` 钩子）都走这条路径；AV1 编码用
+  `ftyp_from_source=False` 保留 stage 的 `av01` ftyp（元数据照常恢复，但不把
+  源 XAVC brand 写回 AV1 成品）。
+- 源本身没有 Sony 容器元数据（uuid/file-meta）时，恢复入口返回 `None`，
+  调用方直接用 plain mux 落盘（没有东西可恢复，不是失败）。
+- `preservation/transparent_restore.set_fast_restore_mode()` 保留为兼容垫片
+  （v0.9.24 起不再改变行为）。
+- 边界：`place_final` 的 MOV→MP4 单趟容器转换是既有的编码产物落盘步骤，
+  **不属于**上述多趟“元数据恢复链”，未删除。
+
 ---
 
 ## 6. 音频延时补偿（channel-sync）
@@ -239,6 +354,22 @@ P1 设计见 `docs/design/channel_sync_p1.md`，实现要点：
 * **轨道级降级**：空轨 / 低置信 / 非恒定 / 超窗轨保持 `untouched`，
   **不阻止**其它健康轨同步（部分成功是设计行为）。
 * **质量门**：门不过或复检超差 → 该轨原样 + 警告。
+* **两个入口共用同一实现**：编码路径（`--channel-sync`；对合格布局默认
+  自动启用）与无损容器路径（`--remux --channel-sync`）都调用
+  `core.channel_sync.run_channel_sync`。旧 `--channel-sync-transparent` 已
+  在 v0.9.24 删除，其透明重封装能力并入 `--remux --channel-sync`。
+* **remux 下的 no-op 语义**：remux 路径中除 `applied` 外的终态
+  （`already_aligned` / `not_eligible` / `two_channel_only` /
+  `mixed_audio_skip` / `measure_failed` / `tool_missing`）都只让**音频**
+  no-op（保持源音频），容器仍照常重建；不存在“回退源文件拷贝”的路径。
+  `applied` 时仅 fixed 轨重生成，untouched/already_aligned 轨 stream copy。
+* **长镜头时变后备**：恒定偏移门不过时自动走 `core/long_take` 的时变编排，
+  报告记 `long_take.path=time_varying`；显式 `--channel-sync-tv*`（opt-in
+  逐窗修正；缺 `--channel-sync-tv-policy` / `--channel-sync-tv-coordinate`
+  时 channel-sync 以 `tv_not_configured` 拒绝该时变路径、音频保持原样）与
+  默认自动后备**不互斥**。
+* **并发**：音频测量是进程级全局 gate=1（同一时刻只测一个文件；测量内部
+  自带估计进程池），`--jobs` 不会放大音频分析并发。
 * 阈值集中在 `core/channel_sync.py::DEFAULTS`。
 * 真实素材标定：`tests/fixtures/channel_sync/a7m5_real_137_baseline.csv`
   （137 段 A7M5 冻结基线）。
@@ -781,9 +912,10 @@ PCM  ->  audio encoder  ->  encoded audio  ->  final output composition
 ```text
 ┌──────────────────────┐                ┌──────────────────────┐
 │ Audio Domain         │                │ Video Domain         │
-│ core/audio_encode.py │                │ encoders/ 1kt.py     │
-│ core/audio_*.py      │                │ preservation/        │
-│                      │                │ core/batch_hw.py     │
+│ core/audio_encode.py │                │ encoders/            │
+│ core/audio_*.py      │                │ production/encode.py │
+│                      │                │ preservation/        │
+│ AudioPlan            │                │ core/batch_hw.py     │
 │ AudioPlan            │                │ 解码 / 编码 / copy    │
 │ execution path       │                │ 分辨率 / fps / pixfmt │
 │ timeline / route/mix │                │                      │
@@ -1043,7 +1175,8 @@ Phase 4B 的 Composer 需要"一个已经落盘的视频产物"。生产软件�
 CLI **不暴露**内部实现: 参数里没有 `PCM_ROUTE` / `PCM_MIX` /
 `AudioTimeline` / `AudioExecutionPath` / `AudioRetentionSpec` 这些词。
 
-`1kt.py` **不 import 任何 `core.audio_*`**: 计划解析、编排与组装全部收在
+`production/encode.py`（原 `1kt.py`）**不 import 任何 `core.audio_*`**:
+计划解析、编排与组装全部收在
 `production/output.py` 之后 (架构断言钉住, 含函数内 import)。
 
 ### 6.5.8 本阶段新增的 reason codes（稳定契约）
@@ -1352,11 +1485,12 @@ VideoHandoffHook = Callable[[VideoHandoff], HandoffOutcome]
     `dst` —— 退化为既有行为, 而不是另拼一条命令;
   * `ok=False` → **明确失败** (计划被拒绝时绝不忽略计划继续输出)。
 
-接手的实现在 `1kt.py` (`_audio_plan_handoff`), 它调用 `production.output`。
+接手的实现在 `production/encode.py` (`_audio_plan_handoff`), 它调用
+`production.output`。
 因此依赖方向仍然是:
 
 ```text
-production orchestration (1kt.py -> production.output)
+production orchestration (production/encode.py -> production.output)
         |
         +-- Video Encode Backend (NVENC / QSV / x265 / SVT-AV1)  —— 不认识音频
         +-- Audio Backend      (AudioPlan -> AudioOutput)        —— 不认识视频后端
@@ -1371,13 +1505,14 @@ production orchestration (1kt.py -> production.output)
 
 ### 6.7.3 一个实现, 两种后端
 
-软件路径与硬件接手方调用**同一个** `_apply_audio_plan()`（`1kt.py`）, 它内部
+软件路径与硬件接手方调用**同一个** `_apply_audio_plan()`
+（`production/encode.py`）, 它内部
 只通过 `production.output` 触达音频域。这不是为了省代码, 而是 §26 的要求:
 
 > 同一个 `AudioPlan` 换视频后端, 音频结果必须一致。
 
 两条路径各写一遍是唯一能破坏这个性质的方式。回归断言:
-`1kt.py` 里 `produce_audio_output` 只有**一个**调用点; 同一个计划在
+`production/encode.py` 里 `produce_audio_output` 只有**一个**调用点; 同一个计划在
 x265 / svtav1 / nvenc / qsv 上产出的音频结构签名 (codec, 声道数, 采样率, 顺序)
 完全相同。
 
@@ -1438,7 +1573,7 @@ nvenc-av1 : 编码器无法创建 —— NVEncC raw log:
             "Max bitrate is lowered 80000 -> 66666 due to level 6.1 restriction."
             "nvenc : Error on nvEncInitializeEncoder: 8 (Invalid Level.)"
             "Failed to create encoder"
-            触发条件是 nvenc_av1.json 的 level=6.1 与本机 NVENC AV1 编码器不兼容,
+            触发条件是 configs/nvenc_av1.json 的 level=6.1 与本机 NVENC AV1 编码器不兼容,
             **加不加 --audio-plan 结果完全相同** —— 属于既有的 AV1 profile/驱动
             限制, 本阶段不修改 AV1 架构 (回归同时断言"有计划"与"无计划"都失败)。
 qsv-av1   : 正常 (av1 视频 + 计划音频真实产出)。
@@ -1536,7 +1671,7 @@ sample-domain 与 latest-start 是**同一个函数**，不是第三个候选
 core/audio_sync_tv.py        存在且可 import
 但
 core/channel_sync.py, core/sync_fix.py, core/sync_estimate.py,
-core/audio_plan.py, 1kt.py   都不引用它 —— 由测试断言
+core/audio_plan.py, production/encode.py   都不引用它 —— 由测试断言
 ```
 
 运行时开关可能被配置或失误打开；**没有任何生产模块 import 的代码不可能运行**。
@@ -1636,7 +1771,8 @@ rigaya 侧的执行路由由 `encoders/hwdecode.py::route_decode()` 决定，它
 
 | source_kind | 读者 | reason |
 |---|---|---|
-| `sony`（数据轨带 `rtmd` tag） | `--avsw` | `sony_hardware_decode_safety`——**编码前就决定**，不尝试、不失败、不算回退 |
+| `sony`（数据轨带 `rtmd` tag，保留元数据） | `--avsw` | `sony_hardware_decode_safety`——**编码前就决定**，不尝试、不失败、不算回退 |
+| `sony` + `--no-metadata` | `--avhw` | 数据轨被丢弃，metadata 完整性不再是交付要求；硬件读端已知丢 leading frames（HEVC 3 / AVC 2），帧数不等只打 WARNING 并保留硬件产物（`sony_no_metadata_hardware_attempt`），以换取硬解效率 |
 | `non_sony` | `--avhw` | `proven_combination`（研究线测过）或 `native_hw_integrity_ok`（未测过，由闸门判定） |
 | `unknown`（探测为空） | `--avhw`，记录为未分类 | `source_unclassified` |
 
@@ -1842,11 +1978,16 @@ revision, not a general claim for later releases**（8.27–8.30 未检验）。
 
 改代码时这些是硬约束，破坏它们等于破坏项目的核心承诺：
 
-1. **输出目录不得位于输入目录之内**（`1kt.py:1384`，FATAL 退出）。
+1. **输出目录不得位于输入目录之内**（`production/run.py::main()`，FATAL 退出）。
 2. **同一轨道内硬件编码不得变成软件编码。** 降级梯只在同一后端内降级。
 3. **保留失败不得静默成功。** Sony 管线只在 `structural_success == True` 时
    才认为完成；否则重建。
-4. **`--channel-sync-transparent` 在"全部已对齐"时必须字节级等价于源文件。**
+4. **（v0.9.24）`--remux` 与 fast restore 的硬约束。** `--remux` 必须总是
+   重建容器（不存在“已对齐→源文件字节拷贝”）；Sony 容器元数据恢复只走
+   `preservation/fast_restore.py`（in-place 优先、copy 兜底），失败即文件
+   失败，**不得**回退被弃用的多趟 GPAC 恢复链；`--channel-sync` 的非
+   `applied` 终态只允许音频 no-op，不得丢掉容器重建。`--channel-sync-transparent`
+   已删除（未知参数），不得以隐藏别名复活。
 5. **档位 JSON 的数值是实测标定值，改动必须走测试集回归**
    （`tests/full_autotest.py`）。
 6. **AV1 对 Sony 源不打 XAVC tag。** 元数据保留，但容器不声称 XAVC 合规。
@@ -1947,7 +2088,7 @@ revision, not a general claim for later releases**（8.27–8.30 未检验）。
 
 | 历史说法 | 出处 | 实际 |
 |---|---|---|
-| "`core/` 54 文件、`encoders/` 24 文件、`preservation/` 46 文件" | `docs/README.md` 目录树 | **37 / 10 / 16** 个 `.py`（v0.7.0 + v0.7.1 + v0.8.0 并入后实测），另有 `production/` 2 个 `.py` |
+| "`core/` 54 文件、`encoders/` 24 文件、`preservation/` 46 文件" | `docs/README.md` 目录树 | **46 / 13 / 20** 个 `.py`（2026-11-25 实测，含 v0.9.24 新增 `core/autoselect.py`），另有 `production/` 7 个 `.py`（v0.9.24 起含 `cli` / `run` / `encode` / `repair_mode` / `dji_stage`） |
 | "`core/` 含 `sync_estimate` …" 但列表遗漏 `models.py`、`postprobe.py`、`dashboard_ui.py`、`mp4_channel_sync.py`、`version.py` | `docs/README.md` | 实际 37 个模块见 §12（v0.7.1 新增 9 个 `audio_*`，v0.8.0 新增 `audio_execution` / `audio_retention` / `audio_encode` / `audio_request` / `output_compose` / `audio_format` / `audio_external` / `audio_output_structure`） |
 | "NVEncC … ✅ 生产默认" | `README.md` 编码器矩阵 | v0.6.2 起为**能力优先自动选择**（NVENC→QSV→x265），无固定默认 |
 | "生产路径恒用 `--avsw` 软解" / "硬件解码不可达（`--avsw` 字面量）" / "integration 未开始" | 本文档 §2.1、§8（v0.6.2 版）与硬件解码 research 归档 | **已被 v0.7.0 推翻（v0.7.0 已于 2026-09-14 并入 main）**：硬件解码已接入 `--hw-decode off\|auto\|require`，带 runtime-proven 白名单、完整性闸门与 `--seek` 拒绝。**默认仍是 `off` = 软解**，所以"默认行为未改"这一半仍然成立。以本版 §8 为准 |
@@ -1961,8 +2102,18 @@ revision, not a general claim for later releases**（8.27–8.30 未检验）。
 
 | 路径 | 行数 | 职责 |
 |---|---|---|
-| `1kt.py` | 2060 | 主入口：参数解析、后端解析、编排、x265/SVT-AV1 手动路径（与硬件共用格式/元数据策略） |
-| `watchfolder.py` | 92 | 轮询批处理转调 |
+| `1kt.py` | 29 | **薄进程入口**（v0.9.24）：转调 `production/run.py::main()`，退出时清理 dashboard 控制台与 DJI staging |
+| `production/run.py` | 1233 | **主入口编排**（v0.9.24，原 `1kt.py::main`）：工具链解析、模式分派（repair/remux/正常）、正常转码管线编排 |
+| `production/cli.py` | 628 | **CLI 参数定义唯一来源**（v0.9.24）：`parse_args()`、`_build_channel_sync_opts()`（编码/remux 两入口共用，防漂移） |
+| `production/encode.py` | 1208 | **编码路径实现**（v0.9.24，原 `1kt.py`）：`encode_one` / `encode_one_sony` / `encode_one_dji_x265`、音频计划接手 `_apply_audio_plan` / `_audio_plan_handoff` |
+| `production/repair_mode.py` | 86 | **`--repair` 模式入口**（v0.9.24）：转调 `scripts.archive_repair.run_repair`、scratch 管理 |
+| `production/dji_stage.py` | 160 | **DJI 渐进 staging 进程级登记**（v0.9.24）：`prepare_staging` / `cleanup_staging` / `mark_staging` / `release_staging` |
+| `core/autoselect.py` | 79 | **默认后端自动选择**（v0.9.24）：`AUTOSELECT_ORDER` / `hw_encoders_available` / `resolve_default_backend`（NVENC→QSV→x265，每级真实探测） |
+| `scripts/watchfolder.py` | 142 | 轮询批处理入口（转调 `1kt.py`；`start.bat` 调用它） |
+| `scripts/archive_repair.py` | 1898 | 归档修复 CLI（`check` / `repair`）；`1kt.py --repair` 经 `scripts.archive_repair` 复用 |
+| `scripts/dji_join.py` | 188 | DJI 多输入根 / `--join-only` 包装（转调 `1kt.py --dji-join`） |
+| `scripts/__init__.py` | 9 | 使 `scripts` 成为可导入包（`from scripts import archive_repair`） |
+| `configs/`（10 个 JSON） | — | **运行时档位/缩放配置**（v0.9.24 起从根目录迁入）：`x265(.json/_scaling)`、`nvenc`、`nvenc_av1`、`qsv`、`qsv_aligned`、`qsv_av1`、`svtav1`、`svtav1_scaling`、`vce`（预留未接） |
 | `core/batch_hw.py` | 1966 | 硬件批量：降级梯、三条源路径、并发池、失败记录、**硬件解码接线与完整性闸门调用** |
 | `core/channel_sync.py` | 1038 | 延时补偿主算法与阈值 |
 | `core/audio_models.py` | 2158 | **v0.7.1** 音频模型：Source/Stream/Channel/Track/Plan/Sync（纯数据） |
@@ -1979,7 +2130,7 @@ revision, not a general claim for later releases**（8.27–8.30 未检验）。
 | `core/audio_encode.py` | 826 | **4B** PCM → 编码产物契约；v0.8.0 加入 `OPUS`、AAC 改 MP4 容器、`shared_render_window()`、容器无关的帧数读取 |
 | `core/output_compose.py` | 539 | **4B** 容器编排层（既不属于音频域也不属于视频域） |
 | `core/audio_request.py` | 534 | **4C / v0.8.0** `--audio-plan` JSON → 既有 AudioPlan（alignment / sync / mapping / external 为加法式扩展） |
-| `production/output.py` | 1156 | **4C / v0.8.0** 跨域编排：格式策略 + alignment + 输出结构 + 逐组产出 + 容器编排 |
+| `production/output.py` | 1264 | **4C / v0.8.0** 跨域编排：格式策略 + alignment + 输出结构 + 逐组产出 + 容器编排 |
 | `core/audio_format.py` | 754 | **v0.8.0** 输入格式分类（PCM/compressed）+ alignment 策略 + 输出编码优先级链 |
 | `core/audio_external.py` | 514 | **v0.8.0** 外挂音频发现（文件名规则 + 确定性排序）与并入既有 AudioSource |
 | `core/audio_output_structure.py` | 540 | **v0.8.0** 有效映射 → 输出流结构（source / independent / grouped） |
@@ -1988,7 +2139,7 @@ revision, not a general claim for later releases**（8.27–8.30 未检验）。
 | `core/probe.py` | 438 | 源探测（v0.7.1 起 `-show_entries` 增加 `stream_tags`） |
 | `core/mp4_channel_sync.py` | 369 | MP4 音频轨重建 |
 | `core/scaling.py` | 347 | 缩放规则引擎 |
-| `core/config.py` | 324 | 工具链与 JSON 解析（v0.7.0 起含硬件解码 binary 解析） |
+| `core/config.py` | 324 | 工具链与 JSON 解析（v0.7.0 起含硬件解码 binary 解析；v0.9.24 起 `resolve_config_file` 先找项目根、再找 `configs/`，兼容旧根路径） |
 | `core/versions.py` | 221 | 工具链版本记录 |
 | `core/postprobe.py` | 155 | 编码后复探 |
 | `core/sync_fix.py` | 154 | 样本移位实施 |
@@ -2003,7 +2154,7 @@ revision, not a general claim for later releases**（8.27–8.30 未检验）。
 | `encoders/hwdecode.py` | 428 | **v0.7.0** 硬件解码能力路由 + 白名单 + reason codes |
 | `encoders/hw.py` | 395 | `plan_initial_format()`：兼容包装，委托 `encoders/format_policy.py` |
 | `encoders/format_policy.py` | 161 | **唯一输出格式策略**：默认所有输出 10-bit；色度跟随输入，能力不支持时降 420；`--output-depth`/`--output-chroma` 手动覆盖；mono 明确拒绝；AV1 420-only |
-| `core/remux.py` | 300+ | **`--remux` 无损容器重写**：Sony XAVC 原生轨道复制去除 128 MiB chunk 尾部空洞，保留 rtmd/nrtm/uuid/tref/brand，advanced 校验后才落盘；**`--remux --dji-join`** 先无损连接 DJI 分段，再对 joined/未分组 DJI 文件做轨道级容器重建并保留 djmd/dbgi/tmcd，校验跟随 `--check` |
+| `core/remux.py` | 900+ | **`--remux` 唯一无损容器入口（v0.9.24）**：自动识别 Sony XAVC / DJI / generic（generic 仅 `--remux --channel-sync`）；`--channel-sync` 可选音频对齐（非 `applied` 终态音频 no-op、容器照常重建）；Sony 容器恢复统一走 `preservation/fast_restore.py`；DJI 原生轨道重建保留 djmd/dbgi/tmcd；`--dji-join` 先无损连接分段；`--check` 三档硬校验 + 失败删产物重试一次；`--jobs`/`--keep-work` 支持 |
 | `encoders/x265.py` | 300 | x265 后端（`x265_pix_fmt()` 走统一策略） |
 | `encoders/svtav1.py` | 249 | SVT-AV1 后端（`av1_pix_fmt()` 统一 420/10） |
 | `encoders/caps.py` | 215 | `--check-features` 能力探测 |
@@ -2016,7 +2167,9 @@ revision, not a general claim for later releases**（8.27–8.30 未检验）。
 | `preservation/selfcheck.py` | 556 | `--check full` 自检 |
 | `preservation/sony.py` | 499 | Sony 保留 |
 | `preservation/validate.py` | 486 | 验证 |
-| `preservation/pipeline.py` | 401 | Sony 管线编排（幂等/续跑） |
+| `preservation/pipeline.py` | 401 | Sony 管线编排（幂等/续跑）；v0.9.24 起容器重建改走 fast restore |
+| `preservation/fast_restore.py` | 800+ | **（v0.9.24 唯一 Sony 容器恢复路径）** 字节级一次顺序读写重建容器层：`fast_restore_inplace`（只补 ftyp/moov/uuid/meta，mdat 不动）/ `fast_restore_from_stage`（copy 兜底）/ `verify_fast_restore_structure`；多趟 GPAC 恢复链已弃用 |
+| `preservation/transparent_restore.py` | 200+ | Sony 容器恢复编排：`restore_sony_container`（v0.9.24 推荐名，`restore_after_transparent_remux` 为兼容别名）；只走 fast restore，失败抛异常由调用方判失败；`set_fast_restore_mode()` 为兼容垫片 |
 | `preservation/quality.py` | 383 | 质量校验 + Gyroflow |
 | `preservation/gpac.py` | 379 | GPAC 容器后端 |
 | `preservation/checker.py` | 179 | `--check` 分级驱动 |
@@ -2037,11 +2190,16 @@ revision, not a general claim for later releases**（8.27–8.30 未检验）。
 | `tests/full_autotest.py` | 6505 | 全量自动回归（档位改动的唯一依据） |
 | `tests/run_selfcheck.py` | 189 | 自检驱动 |
 | `tests/sony_selfcheck.py` | 21 | Sony 自检入口 |
-| `release/build_release.py` | — | 发布包构建（allowlist） |
-| `release/verify_package.py` | — | 发布包校验 |
+| `release/build_release.py` | — | 发布包构建（allowlist；v0.9.24 起打包 `configs/` 与 `scripts/`） |
+| `release/verify_package.py` | — | 发布包校验（必需条目含 `configs/`、`scripts/`） |
+| `release/logs/` | — | 构建/校验日志（v0.9.24 起集中于此；`release/` 整体不入包） |
 
 > 行数为 `main` @ 2026-09-14（v0.7.0 hardware decode + v0.7.1 音频模型并入后）
-> 实测值，随代码演进会漂移；结构以函数名与职责为准。
+> 实测值，随代码演进会漂移；结构以函数名与职责为准。**v0.9.24（2026-11-25）
+> 追加/更新了 `1kt.py`（薄入口）、`production/{run,cli,encode,repair_mode,
+> dji_stage}.py`、`core/autoselect.py`、`core/remux.py`、
+> `preservation/{pipeline,fast_restore,transparent_restore}.py` 行，以及
+> `scripts/`（watchfolder / archive_repair / dji_join）与 `configs/` 的目录行。**
 
 ---
 
@@ -2055,6 +2213,8 @@ revision, not a general claim for later releases**（8.27–8.30 未检验）。
 | 硬件后端设计定稿与踩坑 | `docs/design/hardware_backend_design.md` |
 | 降级链与回退演练 | `docs/design/implementation_report.md` |
 | channel-sync P1 设计 | `docs/design/channel_sync_p1.md` |
+| **v0.9.24：`--remux --channel-sync` / fast restore 迁移** | [`docs/release_notes_v0.9.24.md`](../release_notes_v0.9.24.md)（草稿） |
+| fast restore 实现与 50 GiB 验证记录 | `docs/design/transparent_remux_fast_restore.md` |
 | HEVC 4:2:2 Rext 兼容矩阵 | `docs/design/hevc_422_rext_compatibility.md` |
 | 后端选型评估 | `docs/evaluation/*` |
 | **硬件解码 integration（已并入 main）** | [`docs/hardware-decode/`](../hardware-decode/README.md) ★ 主交付物 `integration-test-matrix.md` |

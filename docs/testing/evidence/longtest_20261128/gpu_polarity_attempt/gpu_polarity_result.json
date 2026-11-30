@@ -1,0 +1,31 @@
+{
+  "experiment": "GPU batch polarity detection (core/gpu_align/polarity.py) in long-take",
+  "result": "REJECTED AS DEFAULT: parity/votes correct, GPU active ratio up to 27%, but wall slower",
+  "runs": {
+    "deferred_parallel_invert": {
+      "wall_s": 87.272,
+      "gpu_active_ratio": 0.2693,
+      "lt_polarity_s": 8.24,
+      "sha": "281adbd0afb78b7fd10535f4d449203b3fdbf50371c1336fd146b1283d03de87"
+    },
+    "parallel_prefetch": {
+      "wall_s": 87.925,
+      "gpu_active_ratio": 0.2738,
+      "lt_polarity_s": 8.02,
+      "sha": "281adbd0afb78b7fd10535f4d449203b3fdbf50371c1336fd146b1283d03de87"
+    },
+    "full_memory_load": {
+      "wall_s": 88.354,
+      "gpu_active_ratio": 0.2518,
+      "lt_polarity_s": 9.78,
+      "sha": "281adbd0afb78b7fd10535f4d449203b3fdbf50371c1336fd146b1283d03de87"
+    }
+  },
+  "cpu_parallel_baseline": {
+    "wall_s": 78.097,
+    "lt_polarity_s": 5.332,
+    "gpu_active_ratio": 0.1712,
+    "sha": "281adbd0afb78b7fd10535f4d449203b3fdbf50371c1336fd146b1283d03de87"
+  },
+  "conclusion": "GPU polarity produces identical votes and output, but host file I/O/backend-lock scheduling makes it slower than the 8-worker CPU path. Keep KTS_GPU_POLARITY=0 default; code retained as opt-in experiment."
+}

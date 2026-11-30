@@ -1,0 +1,48 @@
+{
+  "results": [
+    {
+      "name": "x265_10_to_8",
+      "rc": 0,
+      "elapsed_sec": 80.69,
+      "pix_fmt": "yuv420p",
+      "expect_pix_fmt": "yuv420p",
+      "route": "2026-11-28 17:43:23 | INFO | [DECODE] clip_21s.MP4 | decode route: HW substrate=ffmpeg_hw decoder=hevc_cuvid hwaccel=cuda device=0 -> yuv420p (via scale) reason=hardware_compatible hevc_cuvid accepted hevc 4:2:0/10bit on device 0; transfer via device-side scale: scale_cuda=format=nv12,hwdownload,format=nv12,format=yuv420p -> yuv420p",
+      "expect_log": "scale_cuda=format=nv12",
+      "log_has_expect": true,
+      "output": "F:\\1KeyTranscoder\\work\\longtest_20261128\\conversion\\x265_10_to_8\\out\\clip_21s.MP4"
+    },
+    {
+      "name": "x265_10_control",
+      "rc": 0,
+      "elapsed_sec": 104.75,
+      "pix_fmt": "yuv420p10le",
+      "expect_pix_fmt": "yuv420p10le",
+      "route": "2026-11-28 17:44:40 | INFO | [DECODE] clip_21s.MP4 | decode route: HW substrate=ffmpeg_hw decoder=hevc_cuvid hwaccel=cuda device=0 -> p010le reason=hardware_compatible hevc_cuvid accepted hevc 4:2:0/10bit on device 0; transfer direct hwdownload: hwdownload,format=p010le -> p010le",
+      "expect_log": null,
+      "log_has_expect": null,
+      "output": "F:\\1KeyTranscoder\\work\\longtest_20261128\\conversion\\x265_10_control\\out\\clip_21s.MP4"
+    },
+    {
+      "name": "x265_422_to_420",
+      "rc": 0,
+      "elapsed_sec": 171.05,
+      "pix_fmt": "yuv420p10le",
+      "expect_pix_fmt": null,
+      "route": "2026-11-28 17:46:29 | INFO | [DECODE] clip_30s.MP4 | decode route: HW substrate=ffmpeg_hw decoder=hevc_cuvid hwaccel=cuda device=0 -> yuv420p10le (via scale) reason=hardware_compatible hevc_cuvid accepted hevc 4:2:2/10bit on device 0; transfer via device-side scale: scale_cuda=format=p010le,hwdownload,format=p010le,format=yuv420p10le -> yuv420p10le",
+      "expect_log": "p216le",
+      "log_has_expect": false,
+      "output": "F:\\1KeyTranscoder\\work\\longtest_20261128\\conversion\\x265_422_to_420\\out\\clip_30s.MP4"
+    },
+    {
+      "name": "svt_10_control",
+      "rc": 0,
+      "elapsed_sec": 139.83,
+      "pix_fmt": "yuv420p10le",
+      "expect_pix_fmt": "yuv420p10le",
+      "route": "2026-11-28 17:49:16 | INFO | [DECODE] clip_21s.MP4 | decode route: HW substrate=ffmpeg_hw decoder=hevc_cuvid hwaccel=cuda device=0 -> p010le reason=hardware_compatible hevc_cuvid accepted hevc 4:2:0/10bit on device 0; transfer direct hwdownload: hwdownload,format=p010le -> p010le",
+      "expect_log": null,
+      "log_has_expect": null,
+      "output": "F:\\1KeyTranscoder\\work\\longtest_20261128\\conversion\\svt_10_control\\out\\clip_21s.MP4"
+    }
+  ]
+}

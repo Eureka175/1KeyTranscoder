@@ -1,0 +1,24 @@
+{"seq": 1, "kind": "full", "started": "2026-11-25T08:38:24", "elapsed_sec": 1278.0, "timed_out": false, "rc": 1, "pass": 1400, "fail": 13, "log": "F:\\1KeyTranscoder\\work\\continuous\\full_01_083824.log", "report": "F:\\1KeyTranscoder\\work\\continuous\\full_01_report"}
+{"seq": 1, "kind": "remux", "rc": 0, "elapsed_sec": 14.9, "passed": true, "log": "F:\\1KeyTranscoder\\work\\continuous\\remux_01.log"}
+{"seq": 2, "kind": "full", "started": "2026-11-25T09:00:02", "elapsed_sec": 1354.2, "timed_out": false, "rc": 1, "pass": 1400, "fail": 13, "log": "F:\\1KeyTranscoder\\work\\continuous\\full_02_090002.log", "report": "F:\\1KeyTranscoder\\work\\continuous\\full_02_report"}
+{"seq": 2, "kind": "remux", "rc": 0, "elapsed_sec": 14.9, "passed": true, "log": "F:\\1KeyTranscoder\\work\\continuous\\remux_02.log"}
+{"seq": 3, "kind": "full", "started": "2026-11-25T09:22:56", "elapsed_sec": 1303.4, "timed_out": false, "rc": 1, "pass": 1400, "fail": 13, "log": "F:\\1KeyTranscoder\\work\\continuous\\full_03_092256.log", "report": "F:\\1KeyTranscoder\\work\\continuous\\full_03_report"}
+{"seq": 3, "kind": "remux", "rc": 0, "elapsed_sec": 17.1, "passed": true, "log": "F:\\1KeyTranscoder\\work\\continuous\\remux_03.log"}
+{"seq": 4, "kind": "full", "started": "2026-11-25T09:45:01", "elapsed_sec": 1332.9, "timed_out": false, "rc": 1, "pass": 1400, "fail": 13, "log": "F:\\1KeyTranscoder\\work\\continuous\\full_04_094501.log", "report": "F:\\1KeyTranscoder\\work\\continuous\\full_04_report"}
+{"seq": 4, "kind": "remux", "rc": 0, "elapsed_sec": 17.0, "passed": true, "log": "F:\\1KeyTranscoder\\work\\continuous\\remux_04.log"}
+{"seq": 5, "kind": "full", "started": "2026-11-25T10:07:36", "elapsed_sec": 1302.7, "timed_out": false, "rc": 1, "pass": 1400, "fail": 13, "log": "F:\\1KeyTranscoder\\work\\continuous\\full_05_100736.log", "report": "F:\\1KeyTranscoder\\work\\continuous\\full_05_report"}
+{"seq": 5, "kind": "remux", "rc": 0, "elapsed_sec": 15.4, "passed": true, "log": "F:\\1KeyTranscoder\\work\\continuous\\remux_05.log"}
+{"seq": 6, "kind": "full", "started": "2026-11-25T10:29:39", "elapsed_sec": 1474.1, "timed_out": false, "rc": 1, "pass": 1400, "fail": 13, "log": "F:\\1KeyTranscoder\\work\\continuous\\full_06_102939.log", "report": "F:\\1KeyTranscoder\\work\\continuous\\full_06_report"}
+{"seq": 6, "kind": "remux", "rc": 0, "elapsed_sec": 17.6, "passed": true, "log": "F:\\1KeyTranscoder\\work\\continuous\\remux_06.log"}
+{"seq": 7, "kind": "full", "started": "2026-11-25T10:54:36", "elapsed_sec": 1605.2, "timed_out": false, "rc": 1, "pass": 1400, "fail": 13, "log": "F:\\1KeyTranscoder\\work\\continuous\\full_07_105436.log", "report": "F:\\1KeyTranscoder\\work\\continuous\\full_07_report"}
+{"seq": 7, "kind": "remux", "rc": 0, "elapsed_sec": 16.7, "passed": true, "log": "F:\\1KeyTranscoder\\work\\continuous\\remux_07.log"}
+{"seq": 8, "kind": "full", "started": "2026-11-25T11:21:43", "elapsed_sec": 1574.2, "timed_out": false, "rc": 1, "pass": 1400, "fail": 13, "log": "F:\\1KeyTranscoder\\work\\continuous\\full_08_112143.log", "report": "F:\\1KeyTranscoder\\work\\continuous\\full_08_report"}
+{"seq": 8, "kind": "remux", "rc": 0, "elapsed_sec": 15.3, "passed": true, "log": "F:\\1KeyTranscoder\\work\\continuous\\remux_08.log"}
+{"seq": 1, "kind": "unit", "rc": 1, "elapsed_sec": 106.7, "pass": 1137, "fail": 3, "log": "F:\\1KeyTranscoder\\work\\continuous\\unit_01.log"}
+{"seq": 1001, "kind": "remux", "rc": 0, "elapsed_sec": 15.8, "passed": true, "log": "F:\\1KeyTranscoder\\work\\continuous\\remux_1001.log"}
+{"seq": 2, "kind": "unit", "rc": 1, "elapsed_sec": 116.1, "pass": 1137, "fail": 3, "log": "F:\\1KeyTranscoder\\work\\continuous\\unit_02.log"}
+{"seq": 1002, "kind": "remux", "rc": 0, "elapsed_sec": 17.3, "passed": true, "log": "F:\\1KeyTranscoder\\work\\continuous\\remux_1002.log"}
+{"seq": 3, "kind": "unit", "rc": 1, "elapsed_sec": 109.5, "pass": 1137, "fail": 3, "log": "F:\\1KeyTranscoder\\work\\continuous\\unit_03.log"}
+{"seq": 1003, "kind": "remux", "rc": 0, "elapsed_sec": 17.3, "passed": true, "log": "F:\\1KeyTranscoder\\work\\continuous\\remux_1003.log"}
+{"seq": 4, "kind": "unit", "rc": 1, "elapsed_sec": 113.3, "pass": 1137, "fail": 3, "log": "F:\\1KeyTranscoder\\work\\continuous\\unit_04.log"}
+{"seq": 1004, "kind": "remux", "rc": 0, "elapsed_sec": 17.7, "passed": true, "log": "F:\\1KeyTranscoder\\work\\continuous\\remux_1004.log"}

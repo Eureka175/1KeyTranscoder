@@ -1,0 +1,21 @@
+{
+  "experiment": "persistent WindowCCEngine reuse keyed by coarse pair",
+  "result": "REJECTED: C1306 output SHA changed",
+  "C1305_with_cache": {
+    "wall_s": 100.332,
+    "sha": "281adbd0afb78b7fd10535f4d449203b3fdbf50371c1336fd146b1283d03de87",
+    "parity": true
+  },
+  "C1306_with_cache": {
+    "wall_s": 110.663,
+    "sha": "e224ac3460dc464b9b52080774542a32d2327906d48e676481c1dbf3bd541e0e",
+    "expected": "1dd49c45ee4706371f3a03fceaca41e16c008c1b5aa1d0a7dfe555a8b3b82dee",
+    "parity": false
+  },
+  "C1306_after_revert": {
+    "wall_s": 105.853,
+    "sha": "1dd49c45ee4706371f3a03fceaca41e16c008c1b5aa1d0a7dfe555a8b3b82dee",
+    "parity": true
+  },
+  "conclusion": "engine reuse can perturb cuFFT/decision state on C1306 despite byte-identical C1305; reverted. Keep per-call engine until a parity-preserving design exists."
+}

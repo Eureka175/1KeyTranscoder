@@ -1,0 +1,136 @@
+{
+  "stem": "C1306",
+  "source": "F:\\Pictures\\2026\\202609\\20260919舞团\\20260919_C1306.MP4",
+  "output": "F:\\1KeyTranscoder\\work\\p0_full\\C1306\\out1\\20260919_C1306.MP4",
+  "source_bytes": 46308475606,
+  "output_bytes": 46306190276,
+  "saved_bytes": 2285330,
+  "duration_s": 4164.6605,
+  "checks": [
+    {
+      "name": "output exists",
+      "ok": true,
+      "detail": "F:\\1KeyTranscoder\\work\\p0_full\\C1306\\out1\\20260919_C1306.MP4 46,306,190,276 B"
+    },
+    {
+      "name": "report mode == sony-xavc",
+      "ok": true,
+      "detail": "sony-xavc"
+    },
+    {
+      "name": "audio was replaced (channel-sync applied)",
+      "ok": true,
+      "detail": "True"
+    },
+    {
+      "name": "hard check structural_success",
+      "ok": true,
+      "detail": "{\"PRESERVED\": 37, \"MODIFIED\": 0, \"MISSING\": 0, \"UNKNOWN\": 0}"
+    },
+    {
+      "name": "hard check no MODIFIED/MISSING",
+      "ok": true,
+      "detail": "{\"PRESERVED\": 37, \"MODIFIED\": 0, \"MISSING\": 0, \"UNKNOWN\": 0}"
+    },
+    {
+      "name": "channel_sync status applied",
+      "ok": true,
+      "detail": "applied"
+    },
+    {
+      "name": "channel_sync long_take.path == time_varying",
+      "ok": true,
+      "detail": "{\"path\": \"time_varying\", \"reason\": null, \"trigger\": {\"CH3\": \"non_constant\", \"CH4\": \"non_constant\"}, \"rounds\": 2}"
+    },
+    {
+      "name": "full channel_sync report kept",
+      "ok": true,
+      "detail": "1 file(s)"
+    },
+    {
+      "name": "full report long_take.path == time_varying",
+      "ok": true,
+      "detail": "{\"path\": \"time_varying\", \"trigger\": {\"CH3\": \"non_constant\", \"CH4\": \"non_constant\"}, \"rounds\": 2}"
+    },
+    {
+      "name": "long_take residual evidence present",
+      "ok": true,
+      "detail": "{\"2\": {\"n_blocks\": 183, \"median_abs\": 4.0, \"p90_abs\": 16.0, \"max_abs\": 52.0, \"frac_le5\": 0.5956284153005464, \"used\": true}, \"3\": {\"n_blocks\": 180, \"median_abs\": 5.0, \"p90_abs\": 13.0, \"max_abs\": 90.0, \"frac_le5\": 0.5333333333333333, \"used\": true}}"
+    },
+    {
+      "name": "target 2 residual acceptable (med 4.0 / max 52.0 samples)",
+      "ok": true,
+      "detail": "{\"n_blocks\": 183, \"median_abs\": 4.0, \"p90_abs\": 16.0, \"max_abs\": 52.0, \"frac_le5\": 0.5956284153005464, \"used\": true}"
+    },
+    {
+      "name": "target 3 residual acceptable (med 5.0 / max 90.0 samples)",
+      "ok": true,
+      "detail": "{\"n_blocks\": 180, \"median_abs\": 5.0, \"p90_abs\": 13.0, \"max_abs\": 90.0, \"frac_le5\": 0.5333333333333333, \"used\": true}"
+    },
+    {
+      "name": "fast-restore structural identity",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "ftyp identical",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "audio sample entries consistent (source is consistent)",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "independent compare(advanced) structural_success",
+      "ok": true,
+      "detail": "{\"PRESERVED\": 45, \"MODIFIED\": 0, \"MISSING\": 0, \"UNKNOWN\": 0}"
+    },
+    {
+      "name": "independent compare no MODIFIED/MISSING",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "stream inventory identical",
+      "ok": true,
+      "detail": "src=6 dst=6"
+    },
+    {
+      "name": "duration identical (<= 1 ms)",
+      "ok": true,
+      "detail": "4164.660s vs 4164.660s"
+    },
+    {
+      "name": "video payload streamhash identical",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "rtmd payload streamhash identical",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "long_take_residuals": {
+    "2": {
+      "n_blocks": 183,
+      "median_abs": 4.0,
+      "p90_abs": 16.0,
+      "max_abs": 52.0,
+      "frac_le5": 0.5956284153005464,
+      "used": true
+    },
+    "3": {
+      "n_blocks": 180,
+      "median_abs": 5.0,
+      "p90_abs": 13.0,
+      "max_abs": 90.0,
+      "frac_le5": 0.5333333333333333,
+      "used": true
+    }
+  },
+  "report": "F:\\1KeyTranscoder\\work\\p0_full\\C1306\\out1\\logs\\remux_reports\\20260919_C1306.json",
+  "output_sha256": "1dd49c45ee4706371f3a03fceaca41e16c008c1b5aa1d0a7dfe555a8b3b82dee"
+}

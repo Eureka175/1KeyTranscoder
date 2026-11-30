@@ -1,0 +1,21 @@
+{
+  "ref": "work\\v3_gpu_anchor\\raw\\c1305_full_a0.f32",
+  "tgt": "work\\v3_gpu_anchor\\raw\\c1305_full_a2.f32",
+  "n_frames": 48072,
+  "cpu_s": 7.272944999999709,
+  "gpu_s": 19.172384399999828,
+  "gpu_stats": {
+    "coarse_build_s": 3.93346930000007,
+    "first_stage_s": 10.584585799999786,
+    "second_stage_s": 1.7072684999998273,
+    "total_s": 16.228641000000152
+  },
+  "cpu_usable": 145,
+  "cpu_conf": 0.7633202550345568,
+  "cpu_delay": 1143.0,
+  "delay_bad": 0,
+  "conf_bad": 40539,
+  "max_delay_diff": 0.0,
+  "max_conf_diff": 1.4434454749245873e-06,
+  "parity": false
+}

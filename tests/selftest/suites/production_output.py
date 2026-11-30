@@ -294,24 +294,40 @@ def l1_production_output() -> None:
            f"{sorted(_public_args(_po.__file__))}")
 
     # --- 6. 生产入口不得碰音频域内部 -------------------------------------
-    # `1kt.py` 只允许通过 `production.output` 触达音频; 一旦它开始直接
-    # import `core.audio_*`, 音频域就重新耦合进视频侧入口了。注意要连
-    # **函数内 import** 一起查 (它们同样是耦合)。
+    # v0.9.24: `1kt.py` is a thin launcher; the production entry layer is
+    # production/{run,cli,encode}.py.  None of them may import `core.audio_*`
+    # directly (including function-local imports: they are coupling too);
+    # the audio-domain boundary is `production.output`.
     entry = ROOT / "1kt.py"
-    entry_tree = _ast.parse(open(entry, encoding="utf-8").read())
-    entry_audio: list[str] = []
-    for node in _ast.walk(entry_tree):
-        mods: list[str] = []
-        if isinstance(node, _ast.Import):
-            mods = [a.name for a in node.names]
-        elif isinstance(node, _ast.ImportFrom) and node.module:
-            mods = [node.module]
-        for mod in mods:
-            if mod.startswith("core.audio_"):
-                entry_audio.append(mod)
-    record("p4c.arch 1kt.py 不 import 任何 core.audio_* (含函数内 import)",
-           not entry_audio, f"{entry_audio}")
+    entry_modules = (
+        entry,
+        ROOT / "production" / "run.py",
+        ROOT / "production" / "encode.py",
+        ROOT / "production" / "cli.py",
+        ROOT / "production" / "dji_stage.py",
+        ROOT / "production" / "repair_mode.py",
+    )
 
+    def _audio_imports_of(path: Path) -> list[str]:
+        found: list[str] = []
+        tree = _ast.parse(open(path, encoding="utf-8").read())
+        for node in _ast.walk(tree):
+            mods: list[str] = []
+            if isinstance(node, _ast.Import):
+                mods = [a.name for a in node.names]
+            elif isinstance(node, _ast.ImportFrom) and node.module:
+                mods = [node.module]
+            found += [m for m in mods if m.startswith("core.audio_")]
+        return found
+
+    entry_audio = {p.name: _audio_imports_of(p) for p in entry_modules}
+    record("p4c.arch 生产入口层不 import 任何 core.audio_* (含函数内 import)",
+           not any(entry_audio.values()), f"{entry_audio}")
+
+    run_source = open(ROOT / "production" / "run.py",
+                      encoding="utf-8").read()
+    encode_source = open(ROOT / "production" / "encode.py",
+                         encoding="utf-8").read()
     entry_source = open(entry, encoding="utf-8").read()
     # ⚠️ v0.8.0+ : 这里由"字符串扫描"改为 **AST 标识符扫描**。
     # 原因: 边界本身需要被写进文档字符串解释 (例如 `_apply_audio_plan` 的
@@ -320,12 +336,15 @@ def l1_production_output() -> None:
     # 只看代码里真正被引用的名字 (Name / Attribute / import alias),
     # 注释与文档字符串 (Constant) 不计入 —— 因此"真的用了内部类型"依然会被
     # 抓到, 而"写明不使用"不会被误伤。
-    used = _audio_internal_identifiers(entry_source)
-    record("p4c.arch 1kt.py 不出现音频域内部类型名 (代码层面, 非注释)",
+    used = _audio_internal_identifiers(run_source)
+    used += _audio_internal_identifiers(encode_source)
+    record("p4c.arch 生产入口不出现音频域内部类型名 (代码层面, 非注释)",
            not used, f"{used}")
-    record("p4c.arch 1kt.py 只通过 production.output 触达音频",
-           "from production.output" in entry_source,
-           "entry imports production.output")
+    record("p4c.arch 音频编排只通过 production.output 触达音频",
+           "from production.output import" in run_source
+           and "from production.output import" in encode_source
+           and "from production.run import main" in entry_source,
+           "run/encode import production.output; 1kt.py launches production.run")
 
     # --- 7. 使用文档里的 JSON 示例必须是**真 schema** ---------------------
     # `docs/audio_plan.md` 是给用户看的; 里面的每个 JSON 块都能被真实的请求
@@ -837,18 +856,20 @@ def l3_production_output() -> None:
            and (d / "out_conflict2" / "clip.MP4").is_file(),
            f"rc={sync_conflict.returncode}")
 
-    # 2026-10-30 用户决策: **--audio-plan 权限最高**。透明入口与计划同时
-    # 出现时不再 FATAL，而是计划接管（透明选项被忽略，显式 INFO）。
+    # 2026-11-25 (v0.9.24): `--channel-sync-transparent` 已删除; remux 是新的
+    # 无损容器入口, 但 `--remux --audio-plan` **仍然被拒绝** (remux 不实现
+    # 音频计划, 绝不能静默忽略用户显式给出的计划)。这里断言的是硬拒绝:
+    # rc=2 + 明确原因 + 不产出任何半成品。
     plan_priority = sh(
         __import__("sys").executable, ROOT / "1kt.py",
-        "--input", str(conflict_in), "--output", str(d / "out_plan_priority"),
-        "--encoder", "x265",
-        "--channel-sync-transparent", "--audio-plan", str(keep_two),
+        "--input", str(conflict_in), "--output", str(d / "out_remux_plan"),
+        "--remux", "--audio-plan", str(keep_two),
         "--headless", timeout=600,
     )
     combined3 = (plan_priority.stdout or "") + (plan_priority.stderr or "")
-    record("l3.p4c.T9 --audio-plan + --channel-sync-transparent -> 计划最高优先 (rc=0)",
-           plan_priority.returncode == 0
-           and "yields to the plan (plan has highest priority)" in combined3
-           and (d / "out_plan_priority" / "clip.MP4").is_file(),
-           f"rc={plan_priority.returncode}")
+    record("l3.p4c.T9 --remux + --audio-plan -> 硬拒绝 (rc=2, 不产出)",
+           plan_priority.returncode == 2
+           and "cannot be combined with --audio-plan" in combined3
+           and not (d / "out_remux_plan" / "clip.MP4").is_file(),
+           f"rc={plan_priority.returncode} "
+           f"tail={combined3.strip()[-160:]}")

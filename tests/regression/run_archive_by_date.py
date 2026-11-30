@@ -30,7 +30,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
-TOOL = REPO / "archive_repair.py"
+TOOL = REPO / "scripts" / "archive_repair.py"
 DATE_RE = re.compile(r"^\d{8}$")
 
 

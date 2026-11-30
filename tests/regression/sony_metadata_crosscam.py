@@ -34,7 +34,7 @@ from pathlib import Path
 REPO = Path(r"F:\1KeyTranscoder")
 sys.path.insert(0, str(REPO))
 
-import archive_repair as ar                                   # noqa: E402
+from scripts import archive_repair as ar                      # noqa: E402
 from preservation.gpac import GpacContainerBackend            # noqa: E402
 from preservation.sony import SonyPreservationBackend         # noqa: E402
 from preservation.transparent_restore import (                # noqa: E402

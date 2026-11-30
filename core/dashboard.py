@@ -10,6 +10,9 @@ JSON file (cheap, useful for unattended monitoring).
 from __future__ import annotations
 
 import json
+import os
+import subprocess
+import sys
 import threading
 import time
 from pathlib import Path
@@ -56,6 +59,7 @@ class DashboardStatus:
                 "status": "queued",
                 "detail": "",
                 "frames": 0,
+                "total_frames": 0,
                 "fps": 0.0,
                 "admitted": time.time(),
                 "started": None,
@@ -83,6 +87,7 @@ class DashboardStatus:
                     "status": "queued",
                     "detail": "",
                     "frames": 0,
+                    "total_frames": 0,
                     "fps": 0.0,
                     "admitted": now,
                     "started": None,
@@ -108,6 +113,7 @@ class DashboardStatus:
         detail: str = "",
         frames: int = 0,
         fps: float = 0.0,
+        total_frames: int = 0,
     ) -> None:
         with self._lock:
             row = self.rows.get(str(src))
@@ -121,6 +127,8 @@ class DashboardStatus:
                 row["frames"] = frames
             if fps:
                 row["fps"] = fps
+            if total_frames:
+                row["total_frames"] = int(total_frames)
             started = row.get("started")
             if isinstance(started, (int, float)):
                 row["elapsed"] = round(time.time() - started, 1)
@@ -133,6 +141,8 @@ class DashboardStatus:
             now = time.time()
             row["status"] = result
             row["detail"] = ""
+            if result == "done" and row.get("total_frames"):
+                row["frames"] = int(row["total_frames"])
             started = row.get("started")
             if isinstance(started, (int, float)):
                 row["elapsed"] = round(now - started, 1)
@@ -184,3 +194,55 @@ class DashboardStatus:
             self._snapshot()
             time.sleep(1.5)
         self._snapshot()
+
+
+_DASHBOARD_PROCS: list[subprocess.Popen] = []
+
+
+def spawn_dashboard(json_path: Path, script_dir: Path):
+    """Open the nvidia-smi style dashboard in a separate console."""
+    try:
+        # 不要重定向 std 句柄: CREATE_NEW_CONSOLE 下只要给 stdin/stdout/stderr
+        # 任一 DEVNULL/PIPE, Windows 就会让子进程继承非控制台句柄, 看板把
+        # ANSI 输出写进 NUL, 新控制台窗口看起来"完全没有输出"。全部继承时
+        # 子进程拿到的是新控制台自己的句柄 (实测 GetConsoleMode 成功)。
+        proc = subprocess.Popen(
+            [sys.executable, "-m", "core.dashboard_ui", str(json_path),
+             "--parent-pid", str(os.getpid())],
+            cwd=str(script_dir),
+            creationflags=subprocess.CREATE_NEW_CONSOLE,
+        )
+        _DASHBOARD_PROCS.append(proc)
+        return proc
+    except OSError:
+        return None
+
+
+def shutdown_dashboard() -> None:
+    """Close dashboard consoles started by this process.
+
+    The dashboard runs in a separate console created with
+    CREATE_NEW_CONSOLE, so a Ctrl+C sent to the main console does not reach
+    it.  The top-level entry point calls this in a finally block; the
+    dashboard also watches --parent-pid as a backstop if the parent is
+    killed without unwinding.
+    """
+    procs, _DASHBOARD_PROCS[:] = list(_DASHBOARD_PROCS), []
+    for proc in procs:
+        try:
+            if proc.poll() is None:
+                proc.terminate()
+                try:
+                    proc.wait(timeout=3)
+                except subprocess.TimeoutExpired:
+                    proc.kill()
+        except OSError:
+            pass
+
+
+# ---------------------------------------------------------------------------
+# 默认后端选择 (v0.6.2): 未指定 --encoder 时按能力优先 NVENC -> QSV -> x265
+# ---------------------------------------------------------------------------
+
+# Priority order for the automatic default backend. AV1 entries are
+# deliberately absent: auto-selection must not silently change the codec.

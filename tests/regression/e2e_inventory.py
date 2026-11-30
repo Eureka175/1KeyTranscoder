@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Inventory candidate clips for the e2e transparent tier.
+"""Inventory candidate clips for the e2e `--remux --channel-sync` tier.
 
 Reads the freshly measured OFF arm plus ffprobe on disk, and prints a table
 sized so a *stratified* sample can be chosen explicitly instead of

@@ -1,13 +1,19 @@
-# 归档修复入口 `archive_repair.py`
+# 归档修复入口 `scripts/archive_repair.py`
 
-**入口**：仓库根目录的 `archive_repair.py`（与 `watchfolder.py` 同级，不进包）。
+**入口**：`scripts/archive_repair.py`（v0.9.24 起从仓库根目录迁入 `scripts/`；
+`scripts/` 与 `configs/` 现在都进发布包，见 `release/build_release.py` 的
+allowlist，不再是“不进包”的旁路脚本）。
 **定位**：把**已经产出**的成品当作独立对象来检查与修复，不要求源素材还在手边。
 
 ```
-python archive_repair.py check  --input <文件或目录> [--json DIR] [--groups] [--accurate]
-python archive_repair.py repair --input <文件或目录> --output <暂存目录> [--groups] [--accurate]
-                                [--in-place --backup DIR --yes]
+python scripts/archive_repair.py check  --input <文件或目录> [--json DIR] [--groups] [--accurate]
+python scripts/archive_repair.py repair --input <文件或目录> --output <暂存目录> [--groups] [--accurate]
+                                        [--in-place --backup DIR --yes]
 ```
+
+> 旧命令 `python archive_repair.py ...`（直接以仓库根目录下的文件调用）在
+> v0.9.24 布局整理后不再可用，请加 `scripts/` 前缀（或
+> `python -m scripts.archive_repair`）。主程序入口 `1kt.py --repair` 不受影响。
 
 `--ext` 过滤扩展名（默认 `.mp4,.MP4,.mov,.MOV`），`--limit N` 限制文件数，
 递归遍历目录。
@@ -91,7 +97,7 @@ python archive_repair.py repair --input <文件或目录> --output <暂存目录
 
 `tests/regression/repair_archive.py` 是 0.8.7 归档修复**那一次**的执行器
 （从已测好的 arm 里挑 `applied` 文件、逐条记录、生成 `_APPLY-BACK.ps1`）。
-`archive_repair.py` 是可复用的正式入口：自带测量、自带检查、自带布局修复，
+`scripts/archive_repair.py` 是可复用的正式入口：自带测量、自带检查、自带布局修复，
 不需要先跑一遍 arm。两者共用同一套底层（`run_channel_sync` +
 `transparent_restore` + `validate.compare`）。
 
@@ -219,12 +225,13 @@ python 1kt.py --repair --input I:\ --output G:\1kt_repair_v3_20261026 ^
 
 ### 9.4 合入主程序 + 版本
 
-- `archive_repair.py` 的能力现在通过主程序入口暴露：
+- `scripts/archive_repair.py` 的能力现在通过主程序入口暴露：
   `1kt.py --repair ...`（同样的 `--input/--output`，新增 `--repair-*` 选项）。
   批处理链只需要调用一个程序，不再依赖"记得去跑旁路脚本"。
 - `VERSION` **0.8.7 → 0.8.8**；`1kt.py --version` 输出 `1KeyTranscoder 0.8.8`。
 - 新增的自测（`tests/selftest/suites/hardware_audio.py`）把这组 CLI 参数
-  手工登记进白名单，并断言 `--repair` 真的分派到 `archive_repair.run_repair`，
+  手工登记进白名单，并断言 `--repair` 真的分派到
+  `scripts.archive_repair.run_repair`，
   防止将来变成空开关。
 
 ### 9.5 一条真实编码测试（非长程）
@@ -270,7 +277,7 @@ python 1kt.py --repair --input I:\ --output G:\1kt_repair_v3_20261026 ^
 
 ### 9.7 独立复检（成品上重新测量/解码，不复用修复记录）
 
-命令：`archive_repair.py check --input G:\1kt_repair_v3_20261026 --jobs 8`
+命令：`python scripts/archive_repair.py check --input G:\1kt_repair_v3_20261026 --jobs 8`
 （661 个成品逐个重新 probe + 容器检查 + 音频重新测量 + 解码探针）。
 
 | 结果 | 数量 | 说明 |

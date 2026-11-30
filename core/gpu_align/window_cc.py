@@ -68,6 +68,9 @@ class WindowCCEngine:
         # full upload plus batch is unnecessary VRAM pressure.
         self._ref_host = np.asarray(ref12, dtype=np.float64 if not self._storage_is_fp32 else np.float32)
         self._tgt_host = np.asarray(tgt12, dtype=self._ref_host.dtype)
+        # Reusable pinned host buffers for the surface path.  They do not
+        # change any arithmetic; they only make H2D transfers page-locked.
+        self._pinned_pool: dict[tuple[int, int], Any] = {}
         self.stats: list[BatchStats] = []
 
     @property
@@ -81,6 +84,28 @@ class WindowCCEngine:
         per = 64 if not self._storage_is_fp32 else 32
         est = max(1, self.budget_bytes // max(1, (nfft + 2 * n) * per))
         return int(min(64, max(1, est)))
+
+    def _host_surface_arrays(self, b: int, n: int) -> tuple[Any, Any]:
+        """Return reusable (ref,tgt) host matrices, optionally pinned."""
+        dtype = self._ref_host.dtype
+        use_pinned = os.environ.get(
+            "KTS_GPU_PINNED_WINDOWS", "1").strip().lower() not in (
+                "", "0", "off", "false", "no")
+        if use_pinned:
+            key = (int(b), int(n))
+            got = self._pinned_pool.get(key)
+            if got is None:
+                try:
+                    from cupyx import empty_pinned
+                    got = (empty_pinned((b, n), dtype=dtype),
+                           empty_pinned((b, n), dtype=dtype))
+                    self._pinned_pool[key] = got
+                except Exception:                      # noqa: BLE001
+                    got = None
+            if got is not None:
+                return got
+        return (np.empty((b, n), dtype=dtype),
+                np.empty((b, n), dtype=dtype))
 
     def _correlate_group(self, items: list[tuple[int, int, int, int]],
                          n: int) -> list[WindowPeak | None]:
@@ -187,17 +212,12 @@ class WindowCCEngine:
             width = m_hi - m_lo + 1
             nfft = int(_fft.next_fast_len(2 * n - 1, real=True))
             batch = self._batch_size(n, nfft)
-            for lo in range(0, len(idxs), batch):
-                chunk = idxs[lo:lo + batch]
-                ref = np.empty((len(chunk), n), dtype=self._ref_host.dtype)
-                tgt = np.empty_like(ref)
-                for j, i in enumerate(chunk):
-                    s = reqs[i][0]
-                    ref[j] = self._ref_host[s:s + n]
-                    tgt[j] = self._tgt_host[s:s + n]
-                r = cp.asarray(ref, dtype=compute)
-                tg = cp.asarray(tgt, dtype=compute)
+
+            def _emit(chunk: list[int], ref: np.ndarray,
+                      tgt: np.ndarray) -> None:
                 t0 = time.perf_counter()
+                r = cp.asarray(ref[:len(chunk)], dtype=compute)
+                tg = cp.asarray(tgt[:len(chunk)], dtype=compute)
                 r = r - r.mean(axis=1, keepdims=True)
                 tg = tg - tg.mean(axis=1, keepdims=True)
                 na = cp.linalg.norm(r, axis=1)
@@ -216,7 +236,8 @@ class WindowCCEngine:
                     else:
                         parts.append(surf[:, nfft + m_lo:nfft])
                         parts.append(surf[:, 0:m_hi + 1])
-                    crop_gpu = cp.concatenate(parts, axis=1) if len(parts) > 1 else parts[0]
+                    crop_gpu = (cp.concatenate(parts, axis=1)
+                                if len(parts) > 1 else parts[0])
                 else:
                     crop_gpu = surf[:, m_lo:m_hi + 1]
                 crop = cp.asnumpy(crop_gpu)
@@ -232,6 +253,64 @@ class WindowCCEngine:
                     batch=len(chunk), nfft=nfft, items=len(chunk),
                     gpu_ms=(time.perf_counter() - t0) * 1000.0,
                 ))
+
+            _prefetch = os.environ.get(
+                "KTS_GPU_WINDOW_PREFETCH", "1").strip().lower() not in (
+                    "", "0", "off", "false", "no")
+            if _prefetch and len(idxs) > batch:
+                # Double-buffered host fill: the next chunk's pinned copies
+                # are prepared in a helper thread while the current chunk's
+                # cuFFT runs.  Arithmetic and ordering are unchanged.
+                from concurrent.futures import ThreadPoolExecutor
+
+                def _new_buf(b: int) -> tuple[np.ndarray, np.ndarray]:
+                    if os.environ.get(
+                            "KTS_GPU_PINNED_WINDOWS", "1").strip().lower() \
+                            not in ("", "0", "off", "false", "no"):
+                        try:
+                            from cupyx import empty_pinned
+                            return (empty_pinned((b, n), dtype=self._ref_host.dtype),
+                                    empty_pinned((b, n), dtype=self._ref_host.dtype))
+                        except Exception:              # noqa: BLE001
+                            pass
+                    return (np.empty((b, n), dtype=self._ref_host.dtype),
+                            np.empty((b, n), dtype=self._ref_host.dtype))
+
+                def _fill(buf: tuple[np.ndarray, np.ndarray],
+                          chunk: list[int]) -> None:
+                    ref, tgt = buf
+                    for j, i in enumerate(chunk):
+                        s = reqs[i][0]
+                        ref[j] = self._ref_host[s:s + n]
+                        tgt[j] = self._tgt_host[s:s + n]
+
+                chunks = [idxs[lo:lo + batch]
+                          for lo in range(0, len(idxs), batch)]
+                bufs = [_new_buf(batch), _new_buf(batch)]
+                _fill(bufs[0], chunks[0])
+                ex = ThreadPoolExecutor(max_workers=1)
+                try:
+                    cur = bufs[0]
+                    nxt = bufs[1]
+                    for ci, chunk in enumerate(chunks):
+                        pending = None
+                        if ci + 1 < len(chunks):
+                            pending = ex.submit(_fill, nxt, chunks[ci + 1])
+                        _emit(chunk, cur[0], cur[1])
+                        if pending is not None:
+                            pending.result()
+                            cur, nxt = nxt, cur
+                finally:
+                    ex.shutdown(wait=True)
+            else:
+                for lo in range(0, len(idxs), batch):
+                    chunk = idxs[lo:lo + batch]
+                    ref, tgt = self._host_surface_arrays(len(chunk), n)
+                    for j, i in enumerate(chunk):
+                        s = reqs[i][0]
+                        ref[j] = self._ref_host[s:s + n]
+                        tgt[j] = self._tgt_host[s:s + n]
+                    _emit(chunk, ref, tgt)
         return (np.stack(out) if out and len({a.shape for a in out}) == 1
                 else np.empty((0, 0)), m_lo, m_hi,
                 np.concatenate(valids) if valids else np.zeros(0, bool))
@@ -317,6 +396,10 @@ class WindowCCEngine:
                 pass
 
     def close(self) -> None:
+        try:
+            self._pinned_pool.clear()
+        except Exception:                                  # noqa: BLE001
+            pass
         try:
             del self._ref_host
             del self._tgt_host

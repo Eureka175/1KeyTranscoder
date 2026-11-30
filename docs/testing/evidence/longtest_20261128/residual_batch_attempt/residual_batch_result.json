@@ -1,0 +1,17 @@
+{
+  "experiment": "batch residual coarse seeds in the run-level GPU dispatcher (KTS_GPU_RESIDUAL_BATCH=16)",
+  "result": "REJECTED: parity passed but slower than per-window under same load",
+  "batch": {
+    "wall_s": 162.893,
+    "gpu_active_s": 18.48,
+    "residual_measure_s": 36.37,
+    "sha": "281adbd0afb78b7fd10535f4d449203b3fdbf50371c1336fd146b1283d03de87"
+  },
+  "control_batch1": {
+    "wall_s": 149.914,
+    "gpu_active_s": 17.652,
+    "residual_measure_s": 35.99,
+    "sha": "281adbd0afb78b7fd10535f4d449203b3fdbf50371c1336fd146b1283d03de87"
+  },
+  "conclusion": "Batching cut residual kernels 476->27 and raised GPU active, but host stacking/extra copies made wall slower; reverted."
+}

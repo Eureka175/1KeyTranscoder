@@ -1,0 +1,26 @@
+{
+  "run_id": "14ffa47b629e",
+  "mode": "fp32",
+  "wall_s": 176.899,
+  "gpu_active_s": 8.04,
+  "gpu_active_ratio": 0.0455,
+  "sessions_created": 1,
+  "sessions_reused": 482,
+  "session_failures": 0,
+  "engines_created": 5,
+  "engine_reused": 0,
+  "batches": 572,
+  "fallback_batches": 0,
+  "kernels": {
+    "window_cc": 3,
+    "window_cc_surface": 93,
+    "residual_cc": 476
+  },
+  "stages": {
+    "window_measure": 19.600632,
+    "residual_measure": 19.187592
+  },
+  "coarse_hits": 2,
+  "coarse_misses": 4,
+  "notes": []
+}

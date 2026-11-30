@@ -1,0 +1,21 @@
+{
+  "incident": "Intel Arc iGPU OpenCL probe caused display/iGPU hang and whole-machine freeze",
+  "time_window": "2026-11-29 15:57-16:02 +08:00",
+  "host": "Intel Core Ultra 9 285H",
+  "igpu": "Intel(R) Arc(TM) 140T GPU (16GB)",
+  "igpu_driver": "32.0.101.8974",
+  "opencl": "OpenCL 3.0 NEO, 128 compute units, cl_khr_fp64 present",
+  "dGPU": "NVIDIA GeForce RTX 5070 Laptop GPU, driver 32.0.16.1692",
+  "probe": "work/intel_igpu_probe.py (quarantined as intel_igpu_probe.disabled.py)",
+  "probe_kernel": "dot_batch B=32 K=33 L=32768 REPEAT=20, local workgroup sizes 64/128/256/512",
+  "observed": "user reported GPU HANG, integrated GPU stopped output, whole machine froze",
+  "system_recovery": "Windows boot time observed as 2026-11-29 16:02:58; after reboot both Intel and NVIDIA video controllers report Status=OK / ConfigManagerErrorCode=0",
+  "likely_cause": "long-running OpenCL kernel/local-memory reduction on the display-attached iGPU triggered a driver/GPU hang; exact TDR event could not be queried from the System log in this session",
+  "status": "INTEL IGPU OPENCL PATH SUSPENDED. Do not run this probe or further iGPU kernels on this laptop without a watchdog-safe, headless test plan.",
+  "actions_taken": [
+    "probe script copied to evidence and removed from active work/",
+    "no production code was modified by the Intel OpenCL probe",
+    "CUDA/CuPy path is unaffected",
+    "pyopencl remains installed; not used by production code"
+  ]
+}

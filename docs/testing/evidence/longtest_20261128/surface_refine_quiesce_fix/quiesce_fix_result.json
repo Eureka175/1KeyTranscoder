@@ -1,0 +1,20 @@
+{
+  "fix": "stop/join the background GPU surface producer before issuing the exact RefineBatchEngine batch (core/sync_estimate.py)",
+  "hypothesis": "concurrent surface-producer GPU work and refine-batch GPU work could change a rare window decision on C1306/C1305",
+  "result": {
+    "C1305": "5/5 repeated runs produced 281ADB...; no anomaly",
+    "C1306": "5/5 repeated runs produced 1DD49C...; no anomaly"
+  },
+  "prior_anomaly": {
+    "C1305": "1/5 default runs produced 42F216.../929D2B...",
+    "C1306": "1/2 serial runs produced 188A76.../5A94D0..."
+  },
+  "files": {
+    "C1305": [
+      "281adbd0afb78b7fd10535f4d449203b3fdbf50371c1336fd146b1283d03de87"
+    ],
+    "C1306": [
+      "1dd49c45ee4706371f3a03fceaca41e16c008c1b5aa1d0a7dfe555a8b3b82dee"
+    ]
+  }
+}

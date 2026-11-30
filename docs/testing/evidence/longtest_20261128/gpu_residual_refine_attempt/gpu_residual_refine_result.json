@@ -1,0 +1,21 @@
+{
+  "experiment": "GPU residual full-rate refine (KTS_GPU_RESIDUAL_REFINE=1, exact float64 RefineBatchEngine) replacing 17-lag CPU dot loop",
+  "result": "REJECTED: C1306 output SHA changed",
+  "C1305_on": {
+    "wall_s": 93.136,
+    "residual_measure_s": 21.935,
+    "sha": "281adbd0afb78b7fd10535f4d449203b3fdbf50371c1336fd146b1283d03de87"
+  },
+  "C1305_off": {
+    "wall_s": 89.362,
+    "residual_measure_s": 23.451,
+    "sha": "281adbd0afb78b7fd10535f4d449203b3fdbf50371c1336fd146b1283d03de87"
+  },
+  "C1306_on": {
+    "wall_s": 73.526,
+    "residual_measure_s": 18.627,
+    "sha": "c33baf52645b6e26dbbf6cd391ac489b56dac30461454761738e63fa2d758d67"
+  },
+  "C1306_expected_sha": "1dd49c45ee4706371f3a03fceaca41e16c008c1b5aa1d0a7dfe555a8b3b82dee",
+  "conclusion": "GPU FP64 dot ordering changes a residual integer lag on C1306; parity gate fails. Default back to CPU residual refine (KTS_GPU_RESIDUAL_REFINE=0); implementation retained opt-in for further numerical-parity work."
+}

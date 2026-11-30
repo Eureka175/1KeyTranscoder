@@ -1,0 +1,14 @@
+{
+  "test": "experimental-multihw --jobs 2, 4 files, preset fast, 420/10, no-metadata",
+  "rc": 1,
+  "done": 2,
+  "failed": 2,
+  "elapsed_min": 1,
+  "error": "QSVEncC: MFXENCODE Failed to get required buffer size: invalid video parameters; all format rungs failed",
+  "isolation": "same input with --encoder qsv --jobs 1: rc=0, 4/4 outputs; so failure is specific to --experimental-multihw/concurrent NVENC+QSV path",
+  "evidence": [
+    "failed_files.json",
+    "multihw_jobs2.log",
+    "qsv_solo.log"
+  ]
+}

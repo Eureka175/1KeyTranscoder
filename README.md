@@ -2,7 +2,7 @@
 
 **English** | [简体中文](README.zh-CN.md)
 
-[![Version](https://img.shields.io/badge/version-0.9.23-blue)](VERSION)
+[![Version](https://img.shields.io/badge/version-0.9.24-blue)](VERSION)
 [![License](https://img.shields.io/badge/license-LGPL--3.0--or--later-blue)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-lightgrey)](#requirements)
 [![Python](https://img.shields.io/badge/python-3.11%2B-blue)](https://www.python.org/)
@@ -21,6 +21,9 @@ can verify or repair existing deliverables.
 
 ## Quick start
 
+For a short command summary run `python 1kt.py --help`; every option and
+default is listed by `python 1kt.py --help-all`.
+
 ```powershell
 python 1kt.py --input D:\footage --output D:\archive --preset hq
 python 1kt.py --input D:\footage --output D:\archive --encoder nvenc
@@ -29,6 +32,21 @@ python 1kt.py --input D:\footage --output D:\archive --encoder qsv --preset uhq
 
 Without `--encoder`, the backend is selected in order: **NVENC -> QSV -> x265**.
 Hardware backends never fall back to software encoding.
+
+## Watch folder (unattended)
+
+`start.bat` starts a drop-folder watcher: put video files in `watch_input\`,
+and each file is encoded (or losslessly remuxed) once its size and mtime have
+been unchanged for a while; the source then moves to `watch_processed\`
+(success) or `watch_failed\` (failure). All behaviour lives in one JSON file,
+`configs/watchfolder.json`; see the [watch folder guide](docs/watchfolder.md)
+for the schema, stability/staging semantics, failure handling and tests.
+
+```powershell
+start.bat                        # foreground watcher; Ctrl+C stops it
+start.bat --once --dry-run       # one scan, stage + print only
+python tests\watchfolder\test_watchfolder.py
+```
 
 ## Inputs and backends
 
@@ -70,42 +88,93 @@ and kept on failure or with `--dji-join-keep-temp` (which also keeps every
 joined group, so plan for the full sum). See
 [DJI split recordings](docs/dji-segments.md).
 
-## Lossless remux (Sony XAVC / DJI)
+## Lossless remux (Sony XAVC / DJI / generic MP4/MOV)
 
-Sony cameras allocate each clip's media data in 128 MiB chunks; a short clip
-leaves unused tail space inside `mdat`. `--remux` rewrites the container
-losslessly:
+`--remux` is the lossless container path: it **always** rebuilds the container
+and drops padding (Sony cameras allocate each clip's media data in 128 MiB
+chunks; a short clip leaves unused tail space inside `mdat`), while video,
+audio and metadata tracks are stream-copied — no video encode. Since v0.9.24
+the old `--channel-sync-transparent` switch is gone: its capability is merged
+into `--remux --channel-sync`, and the old "everything already aligned ->
+byte-identical source copy" behaviour no longer exists (`--remux` always
+rebuilds the container).
+
+Sony XAVC:
 
 ```powershell
 python 1kt.py --input "D:\SonyClips" --output "D:\SonyClips_remux" --remux
+python 1kt.py ... --remux --channel-sync      # + optional audio alignment
 ```
 
-- Video / PCM audio / `rtmd` data track are copied bit-for-bit;
-- `nrtm`, Lens profile, vendor `uuid`, `tref/cdsc` and XAVC brands are preserved;
+- Video / `rtmd` data track are copied bit-for-bit; audio tracks are copied
+  bit-for-bit too unless `--channel-sync` replaced them;
+- `nrtm`, Lens profile, vendor `uuid`, `tref/cdsc` and XAVC brands are restored
+  by `preservation/fast_restore.py` (in-place rebuild first, one-pass copy
+  fallback; the old multi-pass GPAC restore chain is no longer used);
+- `--channel-sync` is optional: when the multi-track PCM layout is eligible,
+  fixed tracks are re-encoded from shifted audio and untouched tracks are
+  stream-copied. `already_aligned` / `not_eligible` / `measure_failed` and
+  friends are a **no-op for audio** — the container is still rebuilt;
 - validation follows `--check` (`basic` / `advanced` / `full`); full adds
-  Gyroflow + detailed selfcheck; PSNR/SSIM is N/A because video is stream-copied;
-- XML sidecars are copied; non-Sony files are rejected explicitly.
+  Gyroflow + detailed selfcheck; PSNR/SSIM is `SKIPPED_NOT_APPLICABLE` because
+  the video is stream-copied;
+- XML sidecars are copied; non-Sony files are rejected unless the generic
+  branch below applies.
 
-With `--dji-join`, remux mode also handles DJI split recordings without any
-video encode:
+DJI (split recordings and single files):
 
 ```powershell
-python 1kt.py --input "D:\DJI" --output "D:\DJI_remux" --remux --dji-join
+python 1kt.py --input "D:\DJI" --output "D:\DJI_remux" --remux
+python 1kt.py ... --remux --dji-join            # join split groups first
+python 1kt.py ... --remux --dji-join --channel-sync
 ```
 
-- split groups are joined losslessly first;
+- DJI sources are detected automatically (`djmd`/`dbgi`/`tmcd`); no
+  `--dji-join` is needed to remux an ungrouped DJI file;
+- with `--dji-join`, split groups are joined losslessly first;
 - each joined file (and each ungrouped DJI file) is rebuilt as a fresh
-  container with video/audio/`djmd`/`dbgi`/`tmcd` copied bit-for-bit;
+  container with video/`djmd`/`dbgi`/`tmcd` copied bit-for-bit (audio too,
+  unless channel-sync replaced it);
+- DJI Action audio is usually AAC 2ch: channel-sync reports `not_eligible` and
+  automatically no-ops, then the file is remuxed as usual — that is a normal
+  outcome, not a failure;
 - validation follows `--check` (`basic` / `advanced` / `full`); full quality
   metrics are reported as not applicable because the video is stream-copied;
 - XML sidecars are copied and joined-sidecar names follow the joined output.
 
-Both remux paths honor `--jobs` (`auto` uses the same adaptive scheduler as
-the main pipeline; `N` sets the number of concurrent remux jobs). Validation
-is asynchronous with one verifier slot: waiting for `--check` does not consume
-a remux job slot. `--no-metadata` keeps remux lossless but reduces validation
-to container/frame checks. A failed validation removes the artifact and
-retries the remux once; a second failure marks the file failed.
+Generic MP4/MOV (non-Sony/DJI):
+
+```powershell
+python 1kt.py --input "D:\OtherCam" --output "D:\OtherCam_remux" --remux --channel-sync
+```
+
+- enabled **only** with both flags; plain `--remux` still rejects non-Sony/DJI
+  files;
+- the container is rebuilt with native track copy, and `--channel-sync`
+  applies only when the audio layout is eligible (otherwise it no-ops);
+- validation is a fixed hard check (frame count/fps, video packet payload must
+  stay bit-identical, audio stream signature unchanged; audio payload must also
+  stay bit-identical unless alignment replaced it) and does not vary with
+  `--check`;
+- `--no-metadata` is ignored for generic sources: every non-audio/video track
+  (data/subtitles/timecode) is preserved.
+
+All remux paths honor `--jobs` (`auto` uses the same adaptive scheduler as the
+main pipeline; `N` sets the number of concurrent remux jobs). Channel-sync
+audio measurement is globally serialized (one file at a time, with its own
+estimator pool inside), so `--jobs` never multiplies audio analysis.
+Validation is asynchronous with one verifier slot: waiting for `--check` does
+not consume a remux job slot. `--no-metadata` strips metadata
+(`rtmd`/`nrtm`/vendor `uuid`/`tref`/XAVC brand; DJI `djmd`/`dbgi`/`tmcd`),
+does not copy XML sidecars, and validates the resulting video+audio container
+with container/frame checks. It combines with `--channel-sync`: audio alignment
+runs first, then metadata/data tracks are stripped. A failed validation
+removes the artifact and retries the remux once; a second failure marks the
+file failed. `--remux --audio-plan` is rejected, and `--keep-work` keeps
+`<output>/.1ktwork/<job_id>/` for successful remuxes. With `--channel-sync`,
+each file's remux report (`<output>/logs/remux_reports/<stem>.json`) carries a
+`channel_sync` block (status / per-track decisions / `long_take` path when the
+time-varying fallback fired).
 
 Measured on 53 Sony clips: **19.67 GB -> 17.88 GB, 1.79 GB saved (9.09%)**,
 per-file savings 1.4%–40.2%.
@@ -134,7 +203,7 @@ per-file savings 1.4%–40.2%.
 - x265 / SVT-AV1 default to hardware decode and scale in that path through
   `scale_cuda` or `vpp_qsv`; FFmpeg CPU scaling is the fallback when hardware
   decode is unavailable.
-- `--repair` and `--channel-sync-transparent` reject both options.
+- `--repair` and `--remux` reject both options.
 
 ```powershell
 python 1kt.py ... --encoder nvenc --scale 0.5     # 4K -> 1080p
@@ -146,6 +215,8 @@ python 1kt.py ... --encoder x265 --resize 1920x1080
 
 - 3–8 independent PCM channels are aligned automatically (48/96 kHz).
 - Long takes use time-varying alignment when the delay is not constant.
+- In `--remux` mode audio alignment is opt-in: use `--remux --channel-sync`
+  (see Lossless remux above); `--remux` alone only rebuilds the container.
 - `--audio-plan JSON` selects, maps, orders, aligns and encodes audio.
 - Compressed audio and mixed PCM/compressed files require an explicit plan.
 
@@ -181,6 +252,7 @@ environment-only checks report FAIL.
 
 ## Documentation
 
+- [Release notes v0.9.24 (prerelease)](docs/release_notes_v0.9.24.md)
 - [Release notes v0.9.23](docs/release_notes_v0.9.23.md)
 - [Release notes v0.9.22](docs/release_notes_v0.9.22.md)
 - [Release notes v0.9.21](docs/release_notes_v0.9.21.md)
@@ -193,6 +265,10 @@ environment-only checks report FAIL.
 - [Release notes v0.9.14](docs/release_notes_v0.9.14.md)
 - [Release notes v0.9.12](docs/release_notes_v0.9.12.md)
 - [DJI Action split recordings](docs/dji-segments.md)
+- [Watch folder guide (unattended drop folder)](docs/watchfolder.md)
+- [v0.9.24 verification report (detailed testing process)](docs/testing/v0.9.24-verification-report.md)
+- [v0.9.24 encoding-speed benchmark (hardware decode/conversion)](docs/testing/v0.9.24-speed-benchmark.md)
+- [v0.9.24 long-test charts (4K/1080p speed heatmaps)](docs/testing/v0.9.24-longtest-charts.md)
 - [Hardware scaling validation](docs/design/hardware_scaling_validation.md)
 - [Hardware scaling feasibility](docs/design/hardware_scaling_feasibility.md)
 - [Audio plan guide](docs/audio_plan.md)

@@ -1,0 +1,23 @@
+{
+  "run": "C1305 advanced with KTS_GPU_PINNED_WINDOWS default on",
+  "result": "PASS",
+  "sha": "281adbd0afb78b7fd10535f4d449203b3fdb50371c1336fd146b1283d03de87",
+  "preserved": 45,
+  "modified": 0,
+  "missing": 0,
+  "gyroflow": "PASS 9613271 IMU samples Sony ILCE-7M5",
+  "channel_sync": {
+    "wall_s": 76.164,
+    "gpu_active_ratio": 0.1728,
+    "stages": {
+      "decode_health": 12.957,
+      "window_measure": 18.771,
+      "anchor_estimation": 30.765,
+      "stereo_bind": 25.261,
+      "residual_measure": 18.049,
+      "lt_polarity": 7.324,
+      "long_take": 28.187,
+      "audio_output": 2.467
+    }
+  }
+}

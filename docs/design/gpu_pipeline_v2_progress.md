@@ -1203,3 +1203,215 @@ Unit：1053 PASS / 2 既有语料环境 FAIL。
 - 单一 GPU 执行服务/确定性契约：完成；
 - measurement/processing overlap：完成（opt-in，parity-safe）；
 - C1305/C1306 固定基准哈希/wall：完成。
+
+## 2026-11-28 — P0 profiling + early long-take fallback 去冗余
+
+### P0 分阶段 metrics
+
+`core/channel_sync.py` 新增 `stages` 计时（decode_health / anchor_estimation /
+stereo_bind / quality_decisions / decision_fix_recheck / window_measure /
+residual_measure / long_take / audio_output），写入
+`.1ktwork/*/channel_sync/gpu_pipeline_metrics.json`。
+
+C1305 优化前：wall 174.5 s、GPU active 4.7%。首次定位到
+`quality_decisions ≈ 93–104 s`，而逐轨 `decide_CH*` 仅 0.02–0.04 s；
+真正耗时是 `track_reference` 的换参考几何阶梯重测：
+CH4 两轮各 6 个“参考轨 × 帧几何”组合约 85 s，仍未过证据门；
+CH3 换参考成功后整文件仍因非恒定触发 long-take，恒定路径结果被丢弃。
+
+### P1 优化
+
+`try_alternate_reference()` 在默认 fallback 路径且 `non_constant_flags`
+非空时直接跳过换参考重测（显式 `--channel-sync-tv*` 不受影响）。
+
+| 指标 | 前 | 后 |
+|---|---:|---:|
+| C1305 channel-sync wall | 174.5 s | **92.6 s（1.88×）** |
+| C1305 quality_decisions | 103.9 s | **0.08 s** |
+| C1305 GPU active ratio | 4.7% | 8.8% |
+| C1306 channel-sync wall | — | 82.4 s |
+| C1306 GPU active ratio | — | 9.9% |
+| C1305/C1306 输出 SHA256 | 已验收 | **完全相同** |
+
+unit 1155/2（环境项）、audio_sync_p4 TV 381/381 PASS。
+详细：[`docs/testing/v0.9.24-gpu-align-optimization.md`](../testing/v0.9.24-gpu-align-optimization.md)。
+
+### 下一步
+
+GPU active 绝对值仍约 8.1 s；剩余 anchor 35 s、stereo 27 s、long_take 35 s、
+decode 14 s。下一步仍是持久 window engine/coarse cache 复用、多 target 合批、
+GPU 帧级热缓存与 CPU/GPU overlap，但必须同时处理 CPU anchor/stereo 大块。
+
+### 2026-11-28 尝试：持久 WindowCCEngine 复用（已回滚）
+
+按 (ref_key, tgt_key) 缓存 `WindowCCEngine` 并让 prewarm/measure 复用。
+C1305 输出 SHA 仍为 `281adb…de87`，但 **C1306 输出 SHA 变为
+`e224ac…541e0e`（期望 `1dd49c…2dee`）**；回滚后 C1306 恢复。结论：
+engine 复用会扰动 C1306 的 cuFFT/决策状态，没有逐字节 parity 设计前不接入。
+证据：`docs/testing/evidence/longtest_20261128/engine_reuse_attempt/`。
+
+### 2026-11-29 其他 GPU 合批尝试（均回滚）
+
+- `KTS_GPU_FRAME_BATCH=1`：C1305 输出 SHA 改变，anchor 122.6 s，wall 218.9 s → 不采用；
+- residual batch（dispatcher 批量，`KTS_GPU_RESIDUAL_BATCH=16`）：
+  输出 SHA 保持、kernels 476→27、GPU active 18.5 s，但 wall 162.9 s
+  比同负载 per-window 控制 149.9 s 更慢 → 不采用，保留逐窗实现；
+- 持久 `WindowCCEngine` 复用：C1306 SHA 改变 → 已回滚（见上一节）。
+
+结论：当前长时对齐的 GPU active 低不是“调用次数”单一问题；host 拷贝、
+CPU continuity/refine 与 cuFFT 状态一致性共同限制收益。下一步优先考虑
+CPU anchor/stereo 和真正的 multi-target surface 合批（带 parity 门）。
+
+### 2026-11-29 接受：residual CPU/GPU overlap
+
+`measure_residual_curve` 的 GPU dispatcher 仍串行提交 kernel，但 CPU worker 从 4
+提升到 8，与 GPU 重叠读取/resample/refine：C1305 residual_measure 23.7→12.6 s，
+C1306 21.4→11.6 s；两文件输出 SHA256 不变。workers=12 无进一步收益，默认 8。
+另将 audio stream 输出并行化（每 stream 独立 ffmpeg，合并顺序不变），parity 通过。
+
+### 2026-11-29 详细 GPU 尝试（均未采纳）
+
+- multi-target surface batching：window kernels 93→73，但 wall 109.7 vs 控制 98.2 s；
+- surface batch 64 / pipeline off / resident coarse caches：无收益或变慢；
+- persistent WindowCCEngine：C1306 parity 失败；
+- frame batch / residual batch：输出改变或 wall 更慢。
+
+结论：GPU active 低的主因仍是 CPU anchor/stereo 与每窗 host/连续性处理；下一步需
+在 CPU 侧减少重复帧估计，或设计 parity-preserving 的 engine 状态复用。
+
+### 2026-11-29 接受：exact GPU refine batch 默认开启
+
+`KTS_GPU_REFINE_BATCH` 默认 1（exact=1）：窗口 full-rate refine 批量化到 GPU。
+C1305/C1306 输出 SHA256 不变；GPU active ratio 从 ~10–12% 提升到 ~18–20%，
+wall 基本持平或略好（C1305 94.8–97.7 s，C1306 81.7–81.8 s）。
+`KTS_GPU_REFINE_BATCH=0` 可逐窗回退。证据：
+`docs/testing/evidence/longtest_20261128/refine_batch_attempt/`。
+
+### 2026-11-29 拒绝：deferred anchor follower estimate
+
+尝试在 stereo 检测已解析 rigid group 时省略 follower（CH2）的帧级估计。跳过时
+anchor 20.6 s、wall 90.4 s，但 C1305 SHA 变为 `a333b1…7ffd`；未跳过时 anchor
+30.2 s、SHA 恢复。是否跳过取决于检测线程时序，输出不确定，已回滚。
+
+### 2026-11-29 接受：long-take apply workers 4→8
+
+in-place 分数插值的 chunk 互相独立；`KTS_APPLY_WORKERS` 默认在 GPU unit
+pipeline 开启时改为 8。C1305 `lt_apply1` 9.36→7.22→5.94 s，C1306 5.64→5.12 s，
+输出 SHA256 不变；默认 16（受 CPU/chunk clamp）。
+
+### 2026-11-29 advanced 全片验证（优化后）
+
+C1305 advanced 重跑 rc=0、27.5 min；channel-sync wall 92.06 s，GPU active 20.4%；
+advanced check 45/45 preserved、0 modified/missing；Gyroflow PASS；输出 SHA256
+`281adbd0…de87` 与旧验收一致。证据：
+`docs/testing/evidence/longtest_20261128/advanced_optimized_success/`。
+
+### 2026-11-29 拒绝：anchor CPU topology 调整
+
+`est_worker_cap` 12→16 与“多 target 共享帧进程池”均未降低 anchor_estimation
+（30.3 s → 30.3–31.6 s）；当前 12 frame workers + 4 stereo workers 已把 16 核
+打满，增加并发只造成争用。保持 cap 12；证据：
+`docs/testing/evidence/longtest_20261128/anchor_worker_attempt/`。
+
+### 2026-11-29 接受：parallel polarity detection
+
+极性窗口互相独立；`KTS_POLARITY_WORKERS` 默认 8。C1305 `lt_polarity`
+15.91→5.33 s、wall 85.8→78.1 s；C1306 5.25 s / wall 69.2 s；投票与 SHA256
+不变。证据：`docs/testing/evidence/longtest_20261128/polarity_workers_attempt/`。
+
+### 2026-11-29 尝试：GPU polarity detection（未默认启用）
+
+新增 `core/gpu_align/polarity.py`，将极性窗口的带符号相关批量搬到 GPU。
+C1305 投票与输出 SHA256 正确，GPU active ratio 提升到 25–27%，但 wall
+87–88 s，慢于 CPU 8-worker 的 78 s：host 文件 I/O、backend lock 与串行
+调度抵消 GPU 计算收益。默认保持 `KTS_GPU_POLARITY=0`，代码保留 opt-in。
+
+随后复跑默认 C1305 观察到一次输出 SHA/audio2/residual 差异（42F216… vs
+281ADB…）。已定位为 surface producer 与 refine batch 的 GPU 调用竞争；在
+refine 前 stop/join surface producer 后，C1305 5/5、C1306 5/5 均稳定。证据：
+`docs/testing/evidence/longtest_20261128/surface_refine_quiesce_fix/`。
+证据：`docs/testing/evidence/longtest_20261128/gpu_polarity_attempt/`。
+
+### 2026-11-29 尝试：GPU residual refine（未默认启用）
+
+用 exact RefineBatchEngine 替换 residual ±8 全速率 CPU 点积。C1305 parity
+通过且 residual 略短；C1306 输出 SHA 改变（c33baf… vs 1dd49c…），parity
+门失败。默认 `KTS_GPU_RESIDUAL_REFINE=0`，代码保留 opt-in。
+证据：`docs/testing/evidence/longtest_20261128/gpu_residual_refine_attempt/`。
+
+### 2026-11-29 尝试：GPU stereo SNR（未默认启用）
+
+`sample_pair_snr` 的 PHAT 面迁移到 `FrameGccEngine` 批处理；C1305 SHA 正确，
+GPU active 19.5%，但每 pair 的 engine/warmup + host 开销使 stereo 27.8 s、
+wall 104 s，慢于 4-worker CPU。默认 `KTS_GPU_STEREO=0`，代码保留 opt-in。
+证据：`docs/testing/evidence/longtest_20261128/gpu_stereo_snr_attempt/`。
+
+### 2026-11-29 Intel Arc 140T OpenCL GPU HANG（路径暂停）
+
+在 Intel 核显 FP32 加速探索中，自研 `dot_batch` OpenCL probe 导致核显停止
+输出、整机冻结并重启（重启时间 16:02:58）。重启后 Intel/NVIDIA 设备状态均
+为 OK，生产代码和 CUDA 路径未受影响。Intel iGPU OpenCL 路径已暂停，probe
+移入证据目录并改名为 `.disabled.py`；详见
+[`docs/testing/v0.9.24-intel-igpu-opencl-hang-20261129.md`](../testing/v0.9.24-intel-igpu-opencl-hang-20261129.md)。
+
+### 2026-11-29 CUDA 路线恢复测试（Intel iGPU 事故后）
+
+Intel Arc 140T OpenCL probe 导致 GPU HANG/整机冻结后，Intel iGPU 路径暂停；
+CUDA/CuPy 路线独立恢复：C1305 74.10/73.88 s、C1306 61.89/63.67 s，两次
+重复 SHA 均一致（281ADB… / 1DD49C…）。证据：
+`docs/testing/evidence/longtest_20261128/cuda_resume_20261129/`。
+
+### 2026-11-29 V3：anchor GPU 帧级估计探针
+
+GPU surface + exact CPU peak：10 min fp32 保持 delay、confidence 差 1.4e-6；
+fp64 单 pair parity 完全通过但更慢；80 min fp32 GPU 19.17 s vs CPU12
+7.27 s（fast peak 11.72 s），当前不值得默认；V3 转向 window/residual
+host/stream 优化。证据：
+`docs/testing/evidence/longtest_20261128/v3_gpu_anchor_probe/`。
+
+### 2026-11-29 V3：窗口 surface pinned host buffer
+
+`WindowCCEngine` 增加可复用 `cupyx.empty_pinned` 窗口矩阵。C1305 A/B：
+window_measure 18.3 s（pinned）vs 20.1 s（pageable）；默认启用后 C1305 2/2、
+C1306 2/2 parity。默认 `KTS_GPU_PINNED_WINDOWS=1`，分配失败回退 pageable。
+证据：`docs/testing/evidence/longtest_20261128/pinned_windows_v3/`。
+
+### 2026-11-29 单次多输出音频解码失败（默认关闭）
+
+bundled ffmpeg 对 4 个 raw 输出只写满最后一路，前 3 路截断在 ~945 s；
+basic 校验失败。默认 `KTS_BATCH_AUDIO_DECODE=0`；当前 decode_health 12–17 s
+不是主要瓶颈，回到 CUDA 主线。
+证据：`docs/testing/evidence/longtest_20261128/audio_decode_batch_attempt/`。
+
+### 2026-11-29 V3：C1305 advanced + pinned window 验证
+
+pinned window 默认开启后 C1305 advanced：rc=0、SHA `281ADB…DE87`、
+PRESERVED45/MODIFIED0/MISSING0、Gyroflow PASS、channel wall 76.16 s、
+GPU active 17.3%。证据：
+`docs/testing/evidence/longtest_20261128/v3_advanced_pinned_success/`。
+
+### 2026-11-29 V3：window surface 双缓冲 prefetch
+
+pinned host matrices + helper-thread fill of the next chunk while current cuFFT
+runs. C1305 default 72.33 s / window 16.82 s；C1306 62.92 s / window 25.63 s；
+C1305 advanced PASS（SHA 281ADB…、Gyroflow PASS、wall 72.31 s、GPU active 22.3%）。
+默认 `KTS_GPU_WINDOW_PREFETCH=1`。证据：
+`docs/testing/evidence/longtest_20261128/window_prefetch_v3/`、
+`docs/testing/evidence/longtest_20261128/prefetch_advanced_success/`。
+
+### 2026-11-29 V3：GPU residual recheck
+
+quiesce 修复后复测 exact GPU residual：C1305 5 次中 1 次 SHA
+`42F216…`、4 次期望；C1306 6/6 期望。residual stage 14.7–17.5 s，但仍
+有偶发 C1305 非确定，默认 `KTS_GPU_RESIDUAL_REFINE=0`。证据：
+`docs/testing/evidence/longtest_20261128/gpu_residual_recheck_20261129/`。
+
+### 2026-11-29 V3：GPU residual determinism 修复并默认启用
+
+并发 long-take unit 同时发起 RefineBatchEngine residual 工作是偶发 C1305
+SHA 异常的根因；用 `_RESIDUAL_GPU_LOCK` 串行化 residual GPU 阶段后：
+C1305 5/5、C1306 4/4；default C1305 2/2（wall 69.4/69.9 s）、C1306 2/2
+（59.7/60.0 s）；C1305 advanced PASS（SHA 281ADB…、Gyroflow PASS、wall
+69.19 s、window 14.96 s、GPU active 19.2%）。默认
+`KTS_GPU_RESIDUAL_REFINE=1`。证据：
+`docs/testing/evidence/longtest_20261128/gpu_residual_lock_fix_20261129/`。

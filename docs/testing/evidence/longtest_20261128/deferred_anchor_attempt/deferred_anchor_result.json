@@ -1,0 +1,18 @@
+{
+  "experiment": "defer anchor->stereo-partner frame estimate until stereo detection resolves the rigid group",
+  "result": "REJECTED: timing-dependent; can change output",
+  "skipped_run": {
+    "sha": "a333b1235e4020b11d220fdd848d805f18add53777b434e2b8667c9250897ffd",
+    "expected": "281adbd0afb78b7fd10535f4d449203b3fdbf50371c1336fd146b1283d03de87",
+    "wall_s": 90.442,
+    "anchor_estimation_s": 20.65,
+    "deferred": "CH2"
+  },
+  "non_skipped_run": {
+    "sha": "281adbd0afb78b7fd10535f4d449203b3fdbf50371c1336fd146b1283d03de87",
+    "wall_s": 101.671,
+    "anchor_estimation_s": 30.25,
+    "deferred": "none (detection thread not finished before partner)"
+  },
+  "conclusion": "Skipping the estimate changes later long-take state even though the follower is marked already_aligned; because whether it is skipped depends on thread timing, output parity is not deterministic. Reverted."
+}

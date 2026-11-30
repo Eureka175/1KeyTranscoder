@@ -1,0 +1,8 @@
+{
+  "batch_files": 10,
+  "elapsed_min": 19.7,
+  "rc": 0,
+  "failed": 0,
+  "output_bytes": 619390597,
+  "note": "representative subset of F:/Pictures/2026/202611/20261126 with user args (preset small, nvenc, output-chroma 420, no-metadata, jobs 1, headless)"
+}

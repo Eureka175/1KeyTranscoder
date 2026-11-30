@@ -1,0 +1,58 @@
+{
+  "status": "PASS",
+  "mode": "container-only",
+  "summary": {
+    "frames": 7189,
+    "fps": "60000/1001",
+    "metadata_tracks": []
+  },
+  "structural_success": true,
+  "remux": {
+    "mode": "sony-xavc",
+    "kind": "sony",
+    "source_bytes": 1333858016,
+    "output_bytes": 1193949263,
+    "saved_bytes": 139908753,
+    "saved_pct": 10.489,
+    "check_level": "basic",
+    "no_metadata": true,
+    "audio_replaced": false,
+    "sync_status": "already_aligned",
+    "attempt": 1
+  },
+  "channel_sync": {
+    "status": "already_aligned",
+    "detail": "no track requires a fix",
+    "anchor_stream": 0,
+    "result_scope": "partial",
+    "file_copied": false,
+    "audio_files": [],
+    "fixed_files": [],
+    "channels": [
+      {
+        "stream": 0,
+        "decision": "anchor",
+        "shift_samples": null,
+        "reason": null
+      },
+      {
+        "stream": 1,
+        "decision": "already_aligned",
+        "shift_samples": null,
+        "reason": null
+      },
+      {
+        "stream": 2,
+        "decision": "untouched",
+        "shift_samples": null,
+        "reason": "low_confidence"
+      },
+      {
+        "stream": 3,
+        "decision": "untouched",
+        "shift_samples": null,
+        "reason": "low_confidence"
+      }
+    ]
+  }
+}

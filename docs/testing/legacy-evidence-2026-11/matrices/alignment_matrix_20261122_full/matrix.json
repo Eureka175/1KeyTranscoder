@@ -1,0 +1,1052 @@
+[
+  {
+    "encoder": "nvenc",
+    "rc": 0,
+    "wall_sec": 115.0,
+    "outputs": {
+      "canon_8bit_10s": {
+        "duration": 9.976633,
+        "codec": "hevc",
+        "profile": "Main 10",
+        "pix_fmt": "yuv420p10le",
+        "width": 3840,
+        "height": 2160,
+        "color_space": "bt709",
+        "color_primaries": "bt709",
+        "color_transfer": "bt709",
+        "color_range": "tv",
+        "streams": [
+          [
+            "video",
+            "hvc1"
+          ],
+          [
+            "audio",
+            "in24"
+          ],
+          [
+            "audio",
+            "in24"
+          ],
+          [
+            "audio",
+            "in24"
+          ],
+          [
+            "audio",
+            "in24"
+          ],
+          [
+            "data",
+            "tmcd"
+          ]
+        ]
+      },
+      "dji_action4_10s": {
+        "duration": 9.955333,
+        "codec": "hevc",
+        "profile": "Main 10",
+        "pix_fmt": "yuv420p10le",
+        "width": 3840,
+        "height": 2880,
+        "color_space": "bt709",
+        "color_primaries": "bt709",
+        "color_transfer": "bt709",
+        "color_range": "tv",
+        "streams": [
+          [
+            "video",
+            "hvc1"
+          ],
+          [
+            "audio",
+            "mp4a"
+          ],
+          [
+            "data",
+            "tmcd"
+          ]
+        ]
+      },
+      "generic_422_10s": {
+        "duration": 10.5,
+        "codec": "hevc",
+        "profile": "Rext",
+        "pix_fmt": "yuv422p10le",
+        "width": 3840,
+        "height": 2160,
+        "color_space": "bt709",
+        "color_primaries": "bt709",
+        "color_transfer": "bt709",
+        "color_range": "tv",
+        "streams": [
+          [
+            "video",
+            "hvc1"
+          ],
+          [
+            "audio",
+            "sowt"
+          ]
+        ]
+      }
+    },
+    "policy_log": [
+      "2026-11-22 15:41:39 | INFO | [FORMAT-PLAN] source=4:2:0/8 -> encode=4:2:0/10 | downgrade=False | vfr=False",
+      "2026-11-22 15:42:16 | INFO | [META_POLICY] dji_action4_10s.mp4 | DJI 非 Action 机型 (tool='GPAC-26.02-rev0-g118e60a9-master'): 默认不保留元数据, 走普通转码路径 (可用 --preserve-metadata 覆盖)",
+      "2026-11-22 15:42:16 | INFO | [FORMAT-PLAN] source=4:2:0/10 -> encode=4:2:0/10 | downgrade=False | vfr=False",
+      "2026-11-22 15:42:34 | INFO | [FORMAT-PLAN] source=4:2:2/10 -> encode=4:2:2/10 | downgrade=False | vfr=False"
+    ],
+    "checks": [
+      {
+        "clip": "canon_8bit_10s",
+        "got": "yuv420p10le",
+        "want": "yuv420p10le",
+        "ok": true,
+        "profile": "Main 10",
+        "codec": "hevc",
+        "streams": [
+          [
+            "video",
+            "hvc1"
+          ],
+          [
+            "audio",
+            "in24"
+          ],
+          [
+            "audio",
+            "in24"
+          ],
+          [
+            "audio",
+            "in24"
+          ],
+          [
+            "audio",
+            "in24"
+          ],
+          [
+            "data",
+            "tmcd"
+          ]
+        ]
+      },
+      {
+        "clip": "dji_action4_10s",
+        "got": "yuv420p10le",
+        "want": "yuv420p10le",
+        "ok": true,
+        "profile": "Main 10",
+        "codec": "hevc",
+        "streams": [
+          [
+            "video",
+            "hvc1"
+          ],
+          [
+            "audio",
+            "mp4a"
+          ],
+          [
+            "data",
+            "tmcd"
+          ]
+        ]
+      },
+      {
+        "clip": "generic_422_10s",
+        "got": "yuv422p10le",
+        "want": "yuv422p10le",
+        "ok": true,
+        "profile": "Rext",
+        "codec": "hevc",
+        "streams": [
+          [
+            "video",
+            "hvc1"
+          ],
+          [
+            "audio",
+            "sowt"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "encoder": "qsv",
+    "rc": 0,
+    "wall_sec": 86.3,
+    "outputs": {
+      "canon_8bit_10s": {
+        "duration": 9.976633,
+        "codec": "hevc",
+        "profile": "Main 10",
+        "pix_fmt": "yuv420p10le",
+        "width": 3840,
+        "height": 2160,
+        "color_space": "bt709",
+        "color_primaries": "bt709",
+        "color_transfer": "bt709",
+        "color_range": "tv",
+        "streams": [
+          [
+            "video",
+            "hvc1"
+          ],
+          [
+            "audio",
+            "in24"
+          ],
+          [
+            "audio",
+            "in24"
+          ],
+          [
+            "audio",
+            "in24"
+          ],
+          [
+            "audio",
+            "in24"
+          ],
+          [
+            "data",
+            "tmcd"
+          ]
+        ]
+      },
+      "dji_action4_10s": {
+        "duration": 9.955333,
+        "codec": "hevc",
+        "profile": "Main 10",
+        "pix_fmt": "yuv420p10le",
+        "width": 3840,
+        "height": 2880,
+        "color_space": "bt709",
+        "color_primaries": "bt709",
+        "color_transfer": "bt709",
+        "color_range": "tv",
+        "streams": [
+          [
+            "video",
+            "hvc1"
+          ],
+          [
+            "audio",
+            "mp4a"
+          ],
+          [
+            "data",
+            "tmcd"
+          ]
+        ]
+      },
+      "generic_422_10s": {
+        "duration": 10.5,
+        "codec": "hevc",
+        "profile": "Main 10",
+        "pix_fmt": "yuv420p10le",
+        "width": 3840,
+        "height": 2160,
+        "color_space": "bt709",
+        "color_primaries": "bt709",
+        "color_transfer": "bt709",
+        "color_range": "tv",
+        "streams": [
+          [
+            "video",
+            "hvc1"
+          ],
+          [
+            "audio",
+            "sowt"
+          ]
+        ]
+      }
+    },
+    "policy_log": [
+      "2026-11-22 15:43:46 | INFO | [FORMAT-PLAN] source=4:2:0/8 -> encode=4:2:0/10 | downgrade=False | vfr=False",
+      "2026-11-22 15:44:17 | INFO | [META_POLICY] dji_action4_10s.mp4 | DJI 非 Action 机型 (tool='GPAC-26.02-rev0-g118e60a9-master'): 默认不保留元数据, 走普通转码路径 (可用 --preserve-metadata 覆盖)",
+      "2026-11-22 15:44:17 | INFO | [FORMAT-PLAN] source=4:2:0/10 -> encode=4:2:0/10 | downgrade=False | vfr=False",
+      "2026-11-22 15:44:32 | INFO | [FORMAT-PLAN] source=4:2:2/10 -> encode=4:2:0/10 | downgrade=True | vfr=False"
+    ],
+    "checks": [
+      {
+        "clip": "canon_8bit_10s",
+        "got": "yuv420p10le",
+        "want": "yuv420p10le",
+        "ok": true,
+        "profile": "Main 10",
+        "codec": "hevc",
+        "streams": [
+          [
+            "video",
+            "hvc1"
+          ],
+          [
+            "audio",
+            "in24"
+          ],
+          [
+            "audio",
+            "in24"
+          ],
+          [
+            "audio",
+            "in24"
+          ],
+          [
+            "audio",
+            "in24"
+          ],
+          [
+            "data",
+            "tmcd"
+          ]
+        ]
+      },
+      {
+        "clip": "dji_action4_10s",
+        "got": "yuv420p10le",
+        "want": "yuv420p10le",
+        "ok": true,
+        "profile": "Main 10",
+        "codec": "hevc",
+        "streams": [
+          [
+            "video",
+            "hvc1"
+          ],
+          [
+            "audio",
+            "mp4a"
+          ],
+          [
+            "data",
+            "tmcd"
+          ]
+        ]
+      },
+      {
+        "clip": "generic_422_10s",
+        "got": "yuv420p10le",
+        "want": "yuv420p10le",
+        "ok": true,
+        "profile": "Main 10",
+        "codec": "hevc",
+        "streams": [
+          [
+            "video",
+            "hvc1"
+          ],
+          [
+            "audio",
+            "sowt"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "encoder": "x265",
+    "rc": 0,
+    "wall_sec": 133.9,
+    "outputs": {
+      "canon_8bit_10s": {
+        "duration": 10.01,
+        "codec": "hevc",
+        "profile": "Main 10",
+        "pix_fmt": "yuv420p10le",
+        "width": 3840,
+        "height": 2160,
+        "color_space": "bt709",
+        "color_primaries": "bt709",
+        "color_transfer": "bt709",
+        "color_range": "tv",
+        "streams": [
+          [
+            "video",
+            "hev1"
+          ],
+          [
+            "audio",
+            "in24"
+          ],
+          [
+            "audio",
+            "in24"
+          ],
+          [
+            "audio",
+            "in24"
+          ],
+          [
+            "audio",
+            "in24"
+          ],
+          [
+            "data",
+            "tmcd"
+          ]
+        ]
+      },
+      "dji_action4_10s": {
+        "duration": 9.943267,
+        "codec": "hevc",
+        "profile": "Main 10",
+        "pix_fmt": "yuv420p10le",
+        "width": 3840,
+        "height": 2880,
+        "color_space": "bt709",
+        "color_primaries": "bt709",
+        "color_transfer": "bt709",
+        "color_range": "tv",
+        "streams": [
+          [
+            "video",
+            "hev1"
+          ],
+          [
+            "audio",
+            "mp4a"
+          ],
+          [
+            "data",
+            "tmcd"
+          ]
+        ]
+      },
+      "generic_422_10s": {
+        "duration": 10.5,
+        "codec": "hevc",
+        "profile": "Rext",
+        "pix_fmt": "yuv422p10le",
+        "width": 3840,
+        "height": 2160,
+        "color_space": "bt709",
+        "color_primaries": "bt709",
+        "color_transfer": "bt709",
+        "color_range": "tv",
+        "streams": [
+          [
+            "video",
+            "hev1"
+          ],
+          [
+            "audio",
+            "twos"
+          ]
+        ]
+      }
+    },
+    "policy_log": [
+      "2026-11-22 15:45:03 | INFO | [FORMAT-PLAN] source=4:2:0/8 -> encode=4:2:0/10 | downgrade=False | reason=source_supported",
+      "2026-11-22 15:45:36 | INFO | [FORMAT-PLAN] source=4:2:0/10 -> encode=4:2:0/10 | downgrade=False | reason=source_supported",
+      "2026-11-22 15:45:37 | INFO | [META_POLICY] dji_action4_10s.mp4 | DJI 非 Action 机型 (tool='GPAC-26.02-rev0-g118e60a9-master'): 默认不保留元数据, 走普通转码路径 (可用 --preserve-metadata 覆盖)",
+      "2026-11-22 15:46:11 | INFO | [FORMAT-PLAN] source=4:2:2/10 -> encode=4:2:2/10 | downgrade=False | reason=source_supported"
+    ],
+    "checks": [
+      {
+        "clip": "canon_8bit_10s",
+        "got": "yuv420p10le",
+        "want": "yuv420p10le",
+        "ok": true,
+        "profile": "Main 10",
+        "codec": "hevc",
+        "streams": [
+          [
+            "video",
+            "hev1"
+          ],
+          [
+            "audio",
+            "in24"
+          ],
+          [
+            "audio",
+            "in24"
+          ],
+          [
+            "audio",
+            "in24"
+          ],
+          [
+            "audio",
+            "in24"
+          ],
+          [
+            "data",
+            "tmcd"
+          ]
+        ]
+      },
+      {
+        "clip": "dji_action4_10s",
+        "got": "yuv420p10le",
+        "want": "yuv420p10le",
+        "ok": true,
+        "profile": "Main 10",
+        "codec": "hevc",
+        "streams": [
+          [
+            "video",
+            "hev1"
+          ],
+          [
+            "audio",
+            "mp4a"
+          ],
+          [
+            "data",
+            "tmcd"
+          ]
+        ]
+      },
+      {
+        "clip": "generic_422_10s",
+        "got": "yuv422p10le",
+        "want": "yuv422p10le",
+        "ok": true,
+        "profile": "Rext",
+        "codec": "hevc",
+        "streams": [
+          [
+            "video",
+            "hev1"
+          ],
+          [
+            "audio",
+            "twos"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "encoder": "nvenc-av1",
+    "rc": 0,
+    "wall_sec": 109.1,
+    "outputs": {
+      "canon_8bit_10s": {
+        "duration": 9.976633,
+        "codec": "av1",
+        "profile": "Main",
+        "pix_fmt": "yuv420p10le",
+        "width": 3840,
+        "height": 2160,
+        "color_space": "bt709",
+        "color_primaries": "bt709",
+        "color_transfer": "bt709",
+        "color_range": "tv",
+        "streams": [
+          [
+            "video",
+            "av01"
+          ],
+          [
+            "audio",
+            "ipcm"
+          ],
+          [
+            "audio",
+            "ipcm"
+          ],
+          [
+            "audio",
+            "ipcm"
+          ],
+          [
+            "audio",
+            "ipcm"
+          ],
+          [
+            "data",
+            "tmcd"
+          ]
+        ]
+      },
+      "dji_action4_10s": {
+        "duration": 9.955333,
+        "codec": "av1",
+        "profile": "Main",
+        "pix_fmt": "yuv420p10le",
+        "width": 3840,
+        "height": 2880,
+        "color_space": "bt709",
+        "color_primaries": "bt709",
+        "color_transfer": "bt709",
+        "color_range": "tv",
+        "streams": [
+          [
+            "video",
+            "av01"
+          ],
+          [
+            "audio",
+            "mp4a"
+          ],
+          [
+            "data",
+            "tmcd"
+          ]
+        ]
+      },
+      "generic_422_10s": {
+        "duration": 10.5,
+        "codec": "av1",
+        "profile": "Main",
+        "pix_fmt": "yuv420p10le",
+        "width": 3840,
+        "height": 2160,
+        "color_space": "bt709",
+        "color_primaries": "bt709",
+        "color_transfer": "bt709",
+        "color_range": "tv",
+        "streams": [
+          [
+            "video",
+            "av01"
+          ],
+          [
+            "audio",
+            "ipcm"
+          ]
+        ]
+      }
+    },
+    "policy_log": [
+      "2026-11-22 15:47:18 | INFO | [FORMAT-PLAN] source=4:2:0/8 -> encode=4:2:0/10 | downgrade=False | vfr=False",
+      "2026-11-22 15:47:51 | INFO | [META_POLICY] dji_action4_10s.mp4 | DJI 非 Action 机型 (tool='GPAC-26.02-rev0-g118e60a9-master'): 默认不保留元数据, 走普通转码路径 (可用 --preserve-metadata 覆盖)",
+      "2026-11-22 15:47:51 | INFO | [FORMAT-PLAN] source=4:2:0/10 -> encode=4:2:0/10 | downgrade=False | vfr=False",
+      "2026-11-22 15:48:11 | INFO | [FORMAT-PLAN] source=4:2:2/10 -> encode=4:2:0/10 | downgrade=True | vfr=False"
+    ],
+    "checks": [
+      {
+        "clip": "canon_8bit_10s",
+        "got": "yuv420p10le",
+        "want": "yuv420p10le",
+        "ok": true,
+        "profile": "Main",
+        "codec": "av1",
+        "streams": [
+          [
+            "video",
+            "av01"
+          ],
+          [
+            "audio",
+            "ipcm"
+          ],
+          [
+            "audio",
+            "ipcm"
+          ],
+          [
+            "audio",
+            "ipcm"
+          ],
+          [
+            "audio",
+            "ipcm"
+          ],
+          [
+            "data",
+            "tmcd"
+          ]
+        ]
+      },
+      {
+        "clip": "dji_action4_10s",
+        "got": "yuv420p10le",
+        "want": "yuv420p10le",
+        "ok": true,
+        "profile": "Main",
+        "codec": "av1",
+        "streams": [
+          [
+            "video",
+            "av01"
+          ],
+          [
+            "audio",
+            "mp4a"
+          ],
+          [
+            "data",
+            "tmcd"
+          ]
+        ]
+      },
+      {
+        "clip": "generic_422_10s",
+        "got": "yuv420p10le",
+        "want": "yuv420p10le",
+        "ok": true,
+        "profile": "Main",
+        "codec": "av1",
+        "streams": [
+          [
+            "video",
+            "av01"
+          ],
+          [
+            "audio",
+            "ipcm"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "encoder": "qsv-av1",
+    "rc": 0,
+    "wall_sec": 106.2,
+    "outputs": {
+      "canon_8bit_10s": {
+        "duration": 9.976633,
+        "codec": "av1",
+        "profile": "Main",
+        "pix_fmt": "yuv420p10le",
+        "width": 3840,
+        "height": 2160,
+        "color_space": "bt709",
+        "color_primaries": "bt709",
+        "color_transfer": "bt709",
+        "color_range": "tv",
+        "streams": [
+          [
+            "video",
+            "av01"
+          ],
+          [
+            "audio",
+            "ipcm"
+          ],
+          [
+            "audio",
+            "ipcm"
+          ],
+          [
+            "audio",
+            "ipcm"
+          ],
+          [
+            "audio",
+            "ipcm"
+          ],
+          [
+            "data",
+            "tmcd"
+          ]
+        ]
+      },
+      "dji_action4_10s": {
+        "duration": 9.955333,
+        "codec": "av1",
+        "profile": "Main",
+        "pix_fmt": "yuv420p10le",
+        "width": 3840,
+        "height": 2880,
+        "color_space": "bt709",
+        "color_primaries": "bt709",
+        "color_transfer": "bt709",
+        "color_range": "tv",
+        "streams": [
+          [
+            "video",
+            "av01"
+          ],
+          [
+            "audio",
+            "mp4a"
+          ],
+          [
+            "data",
+            "tmcd"
+          ]
+        ]
+      },
+      "generic_422_10s": {
+        "duration": 10.5,
+        "codec": "av1",
+        "profile": "Main",
+        "pix_fmt": "yuv420p10le",
+        "width": 3840,
+        "height": 2160,
+        "color_space": "bt709",
+        "color_primaries": "bt709",
+        "color_transfer": "bt709",
+        "color_range": "tv",
+        "streams": [
+          [
+            "video",
+            "av01"
+          ],
+          [
+            "audio",
+            "ipcm"
+          ]
+        ]
+      }
+    },
+    "policy_log": [
+      "2026-11-22 15:49:16 | INFO | [FORMAT-PLAN] source=4:2:0/8 -> encode=4:2:0/10 | downgrade=False | vfr=False",
+      "2026-11-22 15:49:51 | INFO | [META_POLICY] dji_action4_10s.mp4 | DJI 非 Action 机型 (tool='GPAC-26.02-rev0-g118e60a9-master'): 默认不保留元数据, 走普通转码路径 (可用 --preserve-metadata 覆盖)",
+      "2026-11-22 15:49:51 | INFO | [FORMAT-PLAN] source=4:2:0/10 -> encode=4:2:0/10 | downgrade=False | vfr=False",
+      "2026-11-22 15:50:14 | INFO | [FORMAT-PLAN] source=4:2:2/10 -> encode=4:2:0/10 | downgrade=True | vfr=False"
+    ],
+    "checks": [
+      {
+        "clip": "canon_8bit_10s",
+        "got": "yuv420p10le",
+        "want": "yuv420p10le",
+        "ok": true,
+        "profile": "Main",
+        "codec": "av1",
+        "streams": [
+          [
+            "video",
+            "av01"
+          ],
+          [
+            "audio",
+            "ipcm"
+          ],
+          [
+            "audio",
+            "ipcm"
+          ],
+          [
+            "audio",
+            "ipcm"
+          ],
+          [
+            "audio",
+            "ipcm"
+          ],
+          [
+            "data",
+            "tmcd"
+          ]
+        ]
+      },
+      {
+        "clip": "dji_action4_10s",
+        "got": "yuv420p10le",
+        "want": "yuv420p10le",
+        "ok": true,
+        "profile": "Main",
+        "codec": "av1",
+        "streams": [
+          [
+            "video",
+            "av01"
+          ],
+          [
+            "audio",
+            "mp4a"
+          ],
+          [
+            "data",
+            "tmcd"
+          ]
+        ]
+      },
+      {
+        "clip": "generic_422_10s",
+        "got": "yuv420p10le",
+        "want": "yuv420p10le",
+        "ok": true,
+        "profile": "Main",
+        "codec": "av1",
+        "streams": [
+          [
+            "video",
+            "av01"
+          ],
+          [
+            "audio",
+            "ipcm"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "encoder": "svtav1",
+    "rc": 0,
+    "wall_sec": 159.8,
+    "outputs": {
+      "canon_8bit_10s": {
+        "duration": 10.01,
+        "codec": "av1",
+        "profile": "Main",
+        "pix_fmt": "yuv420p10le",
+        "width": 3840,
+        "height": 2160,
+        "color_space": "bt709",
+        "color_primaries": "bt709",
+        "color_transfer": "bt709",
+        "color_range": "tv",
+        "streams": [
+          [
+            "video",
+            "av01"
+          ],
+          [
+            "audio",
+            "ipcm"
+          ],
+          [
+            "audio",
+            "ipcm"
+          ],
+          [
+            "audio",
+            "ipcm"
+          ],
+          [
+            "audio",
+            "ipcm"
+          ],
+          [
+            "data",
+            "tmcd"
+          ]
+        ]
+      },
+      "dji_action4_10s": {
+        "duration": 9.943267,
+        "codec": "av1",
+        "profile": "Main",
+        "pix_fmt": "yuv420p10le",
+        "width": 3840,
+        "height": 2880,
+        "color_space": "bt709",
+        "color_primaries": "bt709",
+        "color_transfer": "bt709",
+        "color_range": "tv",
+        "streams": [
+          [
+            "video",
+            "av01"
+          ],
+          [
+            "audio",
+            "mp4a"
+          ],
+          [
+            "data",
+            "tmcd"
+          ]
+        ]
+      },
+      "generic_422_10s": {
+        "duration": 10.5,
+        "codec": "av1",
+        "profile": "Main",
+        "pix_fmt": "yuv420p10le",
+        "width": 3840,
+        "height": 2160,
+        "color_space": "bt709",
+        "color_primaries": "bt709",
+        "color_transfer": "bt709",
+        "color_range": "tv",
+        "streams": [
+          [
+            "video",
+            "av01"
+          ],
+          [
+            "audio",
+            "ipcm"
+          ]
+        ]
+      }
+    },
+    "policy_log": [
+      "2026-11-22 15:50:45 | INFO | [FORMAT-PLAN] source=4:2:0/8 -> encode=4:2:0/10 | downgrade=False | reason=default_10bit",
+      "2026-11-22 15:51:14 | INFO | [FORMAT-PLAN] source=4:2:0/10 -> encode=4:2:0/10 | downgrade=False | reason=default_10bit",
+      "2026-11-22 15:51:14 | INFO | [META_POLICY] dji_action4_10s.mp4 | DJI 非 Action 机型 (tool='GPAC-26.02-rev0-g118e60a9-master'): 默认不保留元数据, 走普通转码路径 (可用 --preserve-metadata 覆盖)",
+      "2026-11-22 15:52:45 | INFO | [FORMAT-PLAN] source=4:2:2/10 -> encode=4:2:0/10 | downgrade=True | reason=av1_420_only"
+    ],
+    "checks": [
+      {
+        "clip": "canon_8bit_10s",
+        "got": "yuv420p10le",
+        "want": "yuv420p10le",
+        "ok": true,
+        "profile": "Main",
+        "codec": "av1",
+        "streams": [
+          [
+            "video",
+            "av01"
+          ],
+          [
+            "audio",
+            "ipcm"
+          ],
+          [
+            "audio",
+            "ipcm"
+          ],
+          [
+            "audio",
+            "ipcm"
+          ],
+          [
+            "audio",
+            "ipcm"
+          ],
+          [
+            "data",
+            "tmcd"
+          ]
+        ]
+      },
+      {
+        "clip": "dji_action4_10s",
+        "got": "yuv420p10le",
+        "want": "yuv420p10le",
+        "ok": true,
+        "profile": "Main",
+        "codec": "av1",
+        "streams": [
+          [
+            "video",
+            "av01"
+          ],
+          [
+            "audio",
+            "mp4a"
+          ],
+          [
+            "data",
+            "tmcd"
+          ]
+        ]
+      },
+      {
+        "clip": "generic_422_10s",
+        "got": "yuv420p10le",
+        "want": "yuv420p10le",
+        "ok": true,
+        "profile": "Main",
+        "codec": "av1",
+        "streams": [
+          [
+            "video",
+            "av01"
+          ],
+          [
+            "audio",
+            "ipcm"
+          ]
+        ]
+      }
+    ]
+  }
+]

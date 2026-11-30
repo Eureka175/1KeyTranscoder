@@ -1,0 +1,36 @@
+{
+  "started": "2026-11-28 17:51:27",
+  "waves": [
+    {
+      "wave": 1,
+      "ok": true,
+      "processed": 3,
+      "at": "2026-11-28 17:52:14"
+    },
+    {
+      "wave": 2,
+      "ok": true,
+      "processed": 5,
+      "at": "2026-11-28 17:52:49"
+    }
+  ],
+  "ctrl_break": {
+    "rc": 0,
+    "at": "2026-11-28 17:52:50",
+    "processed": 5,
+    "input_left": [
+      "wave3_pending.MP4"
+    ]
+  },
+  "restart": {
+    "ok": true,
+    "rc": 0,
+    "processed": 6,
+    "input_left": [],
+    "failed": [],
+    "at": "2026-11-28 17:53:21"
+  },
+  "finished": "2026-11-28 17:53:21",
+  "staging_left": [],
+  "orphan_1kt": []
+}

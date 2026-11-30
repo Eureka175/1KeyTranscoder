@@ -1,0 +1,331 @@
+{
+  "original": "F:\\1KeyTranscoder\\work\\v0924_notes\\matrix\\20261125_225151\\applied_real\\in\\C1305_2400_2520_fixture.mp4",
+  "final": "F:\\1KeyTranscoder\\work\\v0924_notes\\matrix\\20261125_225151\\applied_real\\out\\.1ktwork\\C1305_2400_2520_fixture-2c94ab22\\final.mp4",
+  "summary": {
+    "PRESERVED": 45,
+    "MODIFIED": 0,
+    "MISSING": 0,
+    "UNKNOWN": 0
+  },
+  "structural_success": true,
+  "critical_missing": [],
+  "critical_modified": [],
+  "items": [
+    {
+      "item": "ftyp.brands",
+      "status": "PRESERVED",
+      "detail": "XAVC 17506303"
+    },
+    {
+      "item": "timeline.movie_timescale",
+      "status": "PRESERVED",
+      "detail": "'60000'"
+    },
+    {
+      "item": "timeline.movie_duration",
+      "status": "PRESERVED",
+      "detail": "'7176169'"
+    },
+    {
+      "item": "track_count",
+      "status": "PRESERVED",
+      "detail": "6"
+    },
+    {
+      "item": "video.resolution",
+      "status": "PRESERVED",
+      "detail": "3840x2160"
+    },
+    {
+      "item": "video.frame_count",
+      "status": "PRESERVED",
+      "detail": "'7169'"
+    },
+    {
+      "item": "video.frame_rate",
+      "status": "PRESERVED",
+      "detail": "'60000/1001'"
+    },
+    {
+      "item": "video.color_primaries",
+      "status": "PRESERVED",
+      "detail": "'bt709'"
+    },
+    {
+      "item": "video.color_transfer",
+      "status": "PRESERVED",
+      "detail": "'bt709'"
+    },
+    {
+      "item": "video.color_space",
+      "status": "PRESERVED",
+      "detail": "'bt709'"
+    },
+    {
+      "item": "video.color_range",
+      "status": "PRESERVED",
+      "detail": "'tv'"
+    },
+    {
+      "item": "video.timescale",
+      "status": "PRESERVED",
+      "detail": "60000"
+    },
+    {
+      "item": "video.track_duration",
+      "status": "PRESERVED",
+      "detail": "7176169"
+    },
+    {
+      "item": "video.stts",
+      "status": "PRESERVED",
+      "detail": "[[7169, 1001]]"
+    },
+    {
+      "item": "video.elst",
+      "status": "PRESERVED",
+      "detail": "durations match"
+    },
+    {
+      "item": "video.codec",
+      "status": "PRESERVED",
+      "detail": "original=hevc final=hevc (hevc expected)"
+    },
+    {
+      "item": "video.encode",
+      "status": "PRESERVED",
+      "detail": "video re-encoded, temporally 1:1"
+    },
+    {
+      "item": "audio.streams",
+      "status": "PRESERVED",
+      "detail": "[('pcm_s24be', '48000', 1, 's32'), ('pcm_s24be', '48000', 1, 's32'), ('pcm_s24be', '48000', 1, 's32'), ('pcm_s24be', '48000', 1, 's32')]"
+    },
+    {
+      "item": "audio.tracks",
+      "status": "PRESERVED",
+      "detail": "[('ipcm', 48000, 5740896, 7176120, 5740896), ('ipcm', 48000, 5740896, 7176120, 5740896), ('ipcm', 48000, 5740896, 7176120, 5740896), ('ipcm', 48000, 5740896, 7176120, 5740896)]"
+    },
+    {
+      "item": "audio.sample_rate",
+      "status": "PRESERVED",
+      "detail": "'48000'"
+    },
+    {
+      "item": "audio.channels",
+      "status": "PRESERVED",
+      "detail": "1"
+    },
+    {
+      "item": "audio.sample_entry",
+      "status": "PRESERVED",
+      "detail": "'ipcm'"
+    },
+    {
+      "item": "audio.track_duration",
+      "status": "PRESERVED",
+      "detail": "7176120"
+    },
+    {
+      "item": "audio.duration",
+      "status": "PRESERVED",
+      "detail": "119.603s vs 119.602s"
+    },
+    {
+      "item": "rtmd.sample_entry",
+      "status": "PRESERVED",
+      "detail": "'rtmd'"
+    },
+    {
+      "item": "rtmd.handler",
+      "status": "PRESERVED",
+      "detail": "'meta'"
+    },
+    {
+      "item": "rtmd.timescale",
+      "status": "PRESERVED",
+      "detail": "60000"
+    },
+    {
+      "item": "rtmd.sample_count",
+      "status": "PRESERVED",
+      "detail": "7169"
+    },
+    {
+      "item": "rtmd.constant_sample_size",
+      "status": "PRESERVED",
+      "detail": "19456"
+    },
+    {
+      "item": "rtmd.stts",
+      "status": "PRESERVED",
+      "detail": "[[7168, 1001], [1, 952]]"
+    },
+    {
+      "item": "rtmd.duration",
+      "status": "PRESERVED",
+      "detail": "7176120"
+    },
+    {
+      "item": "rtmd.track_duration",
+      "status": "PRESERVED",
+      "detail": "7176120"
+    },
+    {
+      "item": "rtmd.elst",
+      "status": "PRESERVED",
+      "detail": "[]"
+    },
+    {
+      "item": "rtmd.payload_sha256",
+      "status": "PRESERVED",
+      "detail": "'06285e2a7c3a814d3a434f7f3753ce311e17df00ca29f3ec719a1ea359e553b8'"
+    },
+    {
+      "item": "rtmd.tref_cdsc",
+      "status": "PRESERVED",
+      "detail": ""
+    },
+    {
+      "item": "rtmd.timecode_tag",
+      "status": "PRESERVED",
+      "detail": "00:40:00:24"
+    },
+    {
+      "item": "nrtm.meta",
+      "status": "PRESERVED",
+      "detail": "hdlr=nrtm"
+    },
+    {
+      "item": "nrtm.lens_profile.name",
+      "status": "PRESERVED",
+      "detail": "'Lens profile'"
+    },
+    {
+      "item": "nrtm.lens_profile.item_type",
+      "status": "PRESERVED",
+      "detail": "'00000000'"
+    },
+    {
+      "item": "nrtm.lens_profile.size",
+      "status": "PRESERVED",
+      "detail": "7903"
+    },
+    {
+      "item": "nrtm.lens_profile.sha256",
+      "status": "PRESERVED",
+      "detail": "'8a44b8dbc5abe8073cbc4626938c3ff0dd29d8e3c57a0d0ce42d95b306b093ec'"
+    },
+    {
+      "item": "nrtm.xml.sha256",
+      "status": "PRESERVED",
+      "detail": "'f90229b73a4c5ead14b2e50912d3340c9e003f5d4e35a676779fe3704b8ffd69'"
+    },
+    {
+      "item": "uuid.PROF",
+      "status": "PRESERVED",
+      "detail": "1 box(es), bytes+context match"
+    },
+    {
+      "item": "uuid.USMT",
+      "status": "PRESERVED",
+      "detail": "7 box(es), bytes+context match"
+    },
+    {
+      "item": "uuid.unknown.{BE7ACFCB-97A",
+      "status": "PRESERVED",
+      "detail": "verbatim at root"
+    }
+  ],
+  "gyroflow": {
+    "tool": "D:\\Gyroflow-windows64\\Gyroflow.exe",
+    "status": "PASS",
+    "detail": "239206 IMU samples, Sony ILCE-7M5, identifier and timeline match",
+    "original": {
+      "imu_samples": 239206,
+      "detected_source": "Sony ILCE-7M5",
+      "camera_identifier": "sony-ilce-7m5-20-200mmf3.5-6.3dg|contempo-31.40mm-3840x2160@59940",
+      "lens_model": "20-200mm F3.5-6.3 DG | Contempo",
+      "frame_rate": 59.94005994005994,
+      "frame_readout_time": 14.754,
+      "has_lens_profile": true,
+      "has_lens_positions": true
+    },
+    "final": {
+      "imu_samples": 239206,
+      "detected_source": "Sony ILCE-7M5",
+      "camera_identifier": "sony-ilce-7m5-20-200mmf3.5-6.3dg|contempo-31.40mm-3840x2160@59940",
+      "lens_model": "20-200mm F3.5-6.3 DG | Contempo",
+      "frame_rate": 59.94005994005994,
+      "frame_readout_time": 14.754,
+      "has_lens_profile": true,
+      "has_lens_positions": true
+    },
+    "mismatches": {}
+  },
+  "remux": {
+    "mode": "sony-xavc",
+    "kind": "sony",
+    "source_bytes": 1330401215,
+    "output_bytes": 1330389146,
+    "saved_bytes": 12069,
+    "saved_pct": 0.001,
+    "check_level": "advanced",
+    "no_metadata": false,
+    "audio_replaced": true,
+    "sync_status": "applied",
+    "attempt": 1
+  },
+  "channel_sync": {
+    "status": "applied",
+    "detail": "measure -> fix -> verify OK (3/4 fixed)",
+    "anchor_stream": 0,
+    "result_scope": "file",
+    "file_copied": false,
+    "audio_files": [
+      "audio_0.mov",
+      "audio_1.mov",
+      "audio_2.mov",
+      "audio_3.mov"
+    ],
+    "fixed_files": [
+      "audio_1.mov",
+      "audio_2.mov",
+      "audio_3.mov"
+    ],
+    "channels": [
+      {
+        "stream": 0,
+        "decision": "anchor",
+        "shift_samples": null,
+        "reason": null
+      },
+      {
+        "stream": 1,
+        "decision": "fixed",
+        "shift_samples": null,
+        "reason": null
+      },
+      {
+        "stream": 2,
+        "decision": "fixed",
+        "shift_samples": null,
+        "reason": null
+      },
+      {
+        "stream": 3,
+        "decision": "fixed",
+        "shift_samples": null,
+        "reason": null
+      }
+    ],
+    "long_take": {
+      "path": "time_varying",
+      "reason": null,
+      "trigger": {
+        "CH4": "recheck_residual"
+      },
+      "rounds": 2
+    }
+  }
+}

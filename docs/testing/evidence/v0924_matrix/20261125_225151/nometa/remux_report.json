@@ -1,0 +1,65 @@
+{
+  "status": "PASS",
+  "mode": "container-only",
+  "summary": {
+    "frames": 7193,
+    "fps": "60000/1001",
+    "metadata_tracks": []
+  },
+  "structural_success": true,
+  "remux": {
+    "mode": "sony-xavc",
+    "kind": "sony",
+    "source_bytes": 1335451674,
+    "output_bytes": 1195485416,
+    "saved_bytes": 139966258,
+    "saved_pct": 10.481,
+    "check_level": "basic",
+    "no_metadata": true,
+    "audio_replaced": true,
+    "sync_status": "applied",
+    "attempt": 1
+  },
+  "channel_sync": {
+    "status": "applied",
+    "detail": "measure -> fix -> verify OK (1/4 fixed)",
+    "anchor_stream": 0,
+    "result_scope": "file",
+    "file_copied": false,
+    "audio_files": [
+      "audio_0.mov",
+      "audio_1.mov",
+      "audio_2.mov",
+      "audio_3.mov"
+    ],
+    "fixed_files": [
+      "audio_2.mov"
+    ],
+    "channels": [
+      {
+        "stream": 0,
+        "decision": "anchor",
+        "shift_samples": null,
+        "reason": null
+      },
+      {
+        "stream": 1,
+        "decision": "already_aligned",
+        "shift_samples": null,
+        "reason": null
+      },
+      {
+        "stream": 2,
+        "decision": "fixed",
+        "shift_samples": 480,
+        "reason": null
+      },
+      {
+        "stream": 3,
+        "decision": "already_aligned",
+        "shift_samples": null,
+        "reason": null
+      }
+    ]
+  }
+}

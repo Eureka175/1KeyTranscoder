@@ -3,6 +3,13 @@
 > 任务书: `.dsh-drop/…/channel_sync_phase1_prompt_v3.md`（P1 最终验收清单 §23）
 >
 > 状态: 已实现并全量回归（L1/L2/L3）。本文件是 P1 的正式设计记录。
+>
+> **v0.9.24 更新（2026-11-25）**：CLI 开关 `--channel-sync-transparent`
+> 已删除（旧命令直接未知参数错误，无隐藏别名）；其“视频/非音频 stream copy
+> + 仅修正音频”的透明重封装能力并入 **`--remux --channel-sync`**。本文
+> §8 已按新入口改写，旧透明模式的行为记录保留在 §8.1（历史）。P1 的算法、
+> 阈值与轨道级决策语义**未改变**；§2 中“`preservation/` 未修改”与 §15.1 的
+> “透明用例”是 P1 时期的历史记录（原文保留）。
 
 ## 1. 定位
 
@@ -30,6 +37,9 @@ P1 只做"文件内时间对齐"。"设备固有 latency 标定"、"麦克风空
 以保留 data/meta 轨。**新增辅助 `repair_remux_timescale()`（集成层）修复
 既有 classic 重封装路径的 mvhd timescale 失配缺陷（见 §9），未改动
 `preservation/` 本身。**
+
+> （v0.9.24 注：透明重封装的容器层恢复已统一改为
+> `preservation/fast_restore.py`，见 §8.2；本段是 P1 时期实现记录。）
 
 ## 3. 数据与精度约定
 
@@ -145,7 +155,19 @@ memmap 搬移、样本值逐位不变、无滤波/无插值/无块间状态。
 默认优先级最高，不是语义上的真值时间基准。全部失败 →
 `measure_failed / no_valid_anchor`。报告记录实际命中的 `anchor_stream`。
 
-## 8. transparent 模式
+## 8. 透明重封装入口（v0.9.24 起 = `--remux --channel-sync`）
+
+> **v0.9.24 起旧开关 `--channel-sync-transparent` 已删除**（旧命令直接
+> 未知参数错误，无隐藏别名）。透明重封装（视频/非音频 stream copy、仅
+> 修正音频）不再是一条独立 CLI 流程，而是 `--remux` 的可选音频对齐步骤：
+>
+> ```powershell
+> python 1kt.py --input <dir> --output <out> --remux --channel-sync
+> ```
+>
+> §8.1 保留旧透明模式的行为记录（历史，供对照）；§8.2 是现行语义。
+
+### 8.1 历史记录：旧 `--channel-sync-transparent`（≤ v0.9.23）
 
 CLI `--channel-sync-transparent`（隐含 `--channel-sync`）; 1kt.py 顶层
 独立流程（不依赖编码器配置）。行为:
@@ -157,10 +179,36 @@ CLI `--channel-sync-transparent`（隐含 `--channel-sync`）; 1kt.py 顶层
 - 文件级失败 → 输出 = 源文件原样拷贝（音频原样，reason 保留）;
 - 时长修复同 classic（§9）。
 
+### 8.2 现行语义：`--remux --channel-sync`（v0.9.24 起）
+
+同一套 `run_channel_sync` 测量/决策/整数修正逻辑，挂到 `--remux` 路径上：
+
+- `--remux` **总是重建容器**（去 padding）：Sony 容器元数据恢复只走
+  `preservation/fast_restore.py`（in-place 优先、copy 兜底）；
+- `--channel-sync` 是**可选**音频对齐：`applied` 时仅 fixed 轨重生成，
+  untouched/already_aligned 轨保持 stream copy；其余终态
+  （`already_aligned` / `not_eligible` / `two_channel_only` /
+  `mixed_audio_skip` / `measure_failed` / `tool_missing`）对音频是
+  **no-op**，容器照常重建；
+- **不再有**“全部已对齐 → 源文件字节级拷贝”“文件级失败 → 源文件拷贝”
+  这两条路径：输出总是重封装后的容器，音频是否被改由报告终态决定；
+- 透明/编码两条路共用同一 `run_channel_sync`，音频中间文件输出
+  （`audio_files` / `fixed_files`）、轨道级 untouched 语义与 transcode
+  模式相同；
+- 支持平台：Sony XAVC、DJI（`djmd`/`dbgi`/`tmcd`，含 `--dji-join`；
+  DJI AAC 2ch 通常 `not_eligible` → no-op 后照常 remux）、generic
+  MP4/MOV（仅 `--remux --channel-sync` 组合启用）。
+
 transcode 模式输出: `audio_files`（全轨有序清单: fixed 轨 = 移位后按源
 codec 回编码; 其余轨 = 源轨 stream copy）+ `fixed_files`（实际移位子集）;
 宿主（Sony `audio_sources` / DJI `audio_sources` / classic remux）用
 `audio_files` 整体替换音轨，untouched 轨 bit-exact 保留。
+
+> `--channel-sync-tv*`（显式逐窗时变，opt-in）在 remux 下与编码路径同语义
+> （隐含 `--channel-sync`；缺 `--channel-sync-tv-policy` /
+> `--channel-sync-tv-coordinate` 时 channel-sync 以 `tv_not_configured`
+> 拒绝该时变路径、音频保持原样）。默认自动 long-take 时变后备
+> （`long_take.path=time_varying`）不受影响，两者不互斥。
 
 ## 9. 既有缺陷修复: classic 重封装 mvhd timescale 失配
 
@@ -420,6 +468,12 @@ P1 does not resample drift.
 才是互斥的最终状态层级，两者不可混在一起求和。
 
 ### 15.1 短素材端到端集成验收（production pipeline）
+
+> **历史验收记录（P1 时期）**：下表 5 个透明用例使用当时的
+> `--channel-sync-transparent` 入口与“全对齐→输出 SHA256 == 源”判据。
+> v0.9.24 起该开关已删除、`--remux` 总是重建容器，同一批断言须按
+> `--remux --channel-sync` 的新语义更新（等字节断言不再成立）；**本表数字
+> 是 P1 时期结论，原样保留**。
 
 用同一批真实素材做完整封装管线的短素材集成验收
 （`work/p1_short_integration.py`；7 个 `--channel-sync` 用例 + 5 个

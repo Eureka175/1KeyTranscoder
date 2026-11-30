@@ -65,6 +65,25 @@ def l3_channel_sync_p1() -> None:
             streams=v.get("streams", []), log=lambda m: None,
         )
 
+    def remux_report(output_dir: Path, stem: str) -> dict:
+        """Per-file remux report (v0.9.24: logs/remux_reports/<stem>.json)."""
+        p = output_dir / "logs" / "remux_reports" / f"{stem}.json"
+        if not p.is_file():
+            return {}
+        try:
+            return json.loads(p.read_text(encoding="utf-8"))
+        except json.JSONDecodeError:
+            return {}
+
+    def remux_summary(output_dir: Path) -> dict:
+        p = output_dir / "logs" / "remux_summary.json"
+        if not p.is_file():
+            return {}
+        try:
+            return json.loads(p.read_text(encoding="utf-8"))
+        except json.JSONDecodeError:
+            return {}
+
     p1a = IN_DIR / "sync_p1" / "a"
     p1b = IN_DIR / "sync_p1" / "b"
     p1c = IN_DIR / "sync_p1" / "c"
@@ -73,8 +92,8 @@ def l3_channel_sync_p1() -> None:
         d.mkdir(parents=True, exist_ok=True)
     # 清掉上一轮的产物 (否则 1kt 会 SKIP 旧输出)
     for out in ("c15_sync_partial", "c16_sync_adversarial",
-                "c17_sync_transparent", "c18_sync_aligned_copy",
-                "c23_transparent_not_eligible"):
+                "c17_remux_sync", "c18_remux_aligned",
+                "c23_remux_not_eligible"):
         shutil.rmtree(OUT_DIR / out, ignore_errors=True)
 
     # --- C15 输入: CH1 静音 / CH2 +900 / CH3 参考 / CH4 +1223 ---
@@ -161,18 +180,34 @@ def l3_channel_sync_p1() -> None:
             tmp.unlink()
         except OSError:
             pass
-    # --- C18 输入: 全部已对齐 (无延迟) ---
+    # --- C18 输入: 全部已对齐 (无延迟) + 一条字幕轨 (非音视频轨) ---
+    # 字幕轨有两个用途: generic remux 必须保留非音视频轨, 而 --no-metadata
+    # 对 generic **无效** —— 用"字幕轨仍在"证明 --no-metadata 被忽略, 而
+    # 不是把源里的数据/字幕轨剥掉。
     src_c = p1c / "sync_p1_c.MP4"
-    r = sh(FFMPEG, "-v", "error", "-y",
-           "-f", "lavfi",
-           "-i", "anoisesrc=color=pink:duration=6:seed=44:sample_rate=48000",
-           "-f", "lavfi", "-i", "testsrc2=size=640x360:rate=30:duration=6",
-           "-filter_complex", "[0:a]asplit=4[x1][x2][x3][x4]",
-           "-map", "[x1]", "-map", "[x2]", "-map", "[x3]",
-           "-map", "[x4]", "-map", "1:v:0",
-           "-c:a", "pcm_s16le", "-ar", "48000", "-ac", "1",
-           "-c:v", "libx264", "-preset", "ultrafast", "-crf", "18",
-           "-pix_fmt", "yuv420p", "-shortest", src_c, timeout=900)
+    base_c = WORK / "c18_base.mp4"
+    srt_c = WORK / "c18_sub.srt"
+    srt_c.write_text(
+        "1\r\n00:00:00,000 --> 00:00:04,000\r\nc18 remux\r\n",
+        encoding="ascii")
+    sh(FFMPEG, "-v", "error", "-y",
+       "-f", "lavfi",
+       "-i", "anoisesrc=color=pink:duration=6:seed=44:sample_rate=48000",
+       "-f", "lavfi", "-i", "testsrc2=size=640x360:rate=30:duration=6",
+       "-filter_complex", "[0:a]asplit=4[x1][x2][x3][x4]",
+       "-map", "[x1]", "-map", "[x2]", "-map", "[x3]",
+       "-map", "[x4]", "-map", "1:v:0",
+       "-c:a", "pcm_s16le", "-ar", "48000", "-ac", "1",
+       "-c:v", "libx264", "-preset", "ultrafast", "-crf", "18",
+       "-pix_fmt", "yuv420p", "-shortest", base_c, timeout=900)
+    sh(FFMPEG, "-v", "error", "-y",
+       "-i", base_c, "-i", srt_c, "-map", "0", "-map", "1",
+       "-c", "copy", "-c:s", "mov_text", src_c, timeout=900)
+    for tmp in (base_c, srt_c):
+        try:
+            tmp.unlink()
+        except OSError:
+            pass
     expect("C15-18_合成输入就绪",
            src_a.is_file() and src_b.is_file() and src_c.is_file(),
            f"a={src_a.is_file()} b={src_b.is_file()} c={src_c.is_file()}")
@@ -255,10 +290,13 @@ def l3_channel_sync_p1() -> None:
     else:
         expect("C16_对抗_中途跳变", False, f"rc={rc} tail={tail[-200:]}")
 
-    # --- C17: transparent — 视频/音频轨级检查 (C15 输入) ---
-    out17 = OUT_DIR / "c17_sync_transparent"
-    rc, tail = _run_1kt(p1a, out17, "--channel-sync-transparent",
-                        timeout=1800)
+    # --- C17: --remux --channel-sync — 视频/音频轨级检查 (C15 输入) ---
+    # C15 输入 (4×mono PCM 24-bit + libx264) 在 v0.9.24 下走 **generic** 分支:
+    # 非 Sony/DJI 的 MP4/MOV 只在 `--remux --channel-sync` 组合启用; 硬校验
+    # 要求视频 packet payload 逐字节不变, 音频按同步结果替换。
+    out17 = OUT_DIR / "c17_remux_sync"
+    rc, tail = _run_1kt(p1a, out17, "--remux", "--channel-sync",
+                        "--check", "basic", "--keep-work", timeout=1800)
     final17 = out17 / "sync_p1_a.MP4"
     if rc == 0 and final17.is_file():
         md5_src, md5_dst = vstream_md5(src_a), vstream_md5(final17)
@@ -270,13 +308,18 @@ def l3_channel_sync_p1() -> None:
                       if s.get("codec_type") == "audio")
         n_video = sum(1 for s in v17.get("streams", [])
                       if s.get("codec_type") == "video")
-        expect("C17_transparent_视频_stream_copy",
+        rep17 = remux_report(out17, "sync_p1_a")
+        cs17 = rep17.get("channel_sync") or {}
+        rem17 = rep17.get("remux") or {}
+        keep_dirs = list((out17 / ".1ktwork").glob(
+            "*/channel_sync/channel_sync_*.json"))
+        expect("C17_remux_generic_视频_stream_copy",
                md5_src and md5_src == md5_dst,
                f"src={md5_src} dst={md5_dst}")
-        expect("C17_transparent_untouched轨原样",
+        expect("C17_remux_generic_untouched轨原样",
                a0_src and a0_src == a0_dst,
                f"ch1 hash equal={a0_src == a0_dst}")
-        expect("C17_transparent_同步效果",
+        expect("C17_remux_generic_同步效果",
                res17["status"] in ("applied", "already_aligned")
                and r17.get(1, {}).get("decision") in ("anchor", "already_aligned")
                and r17.get(2, {}).get("decision") == "already_aligned"
@@ -284,25 +327,70 @@ def l3_channel_sync_p1() -> None:
                and n_audio == 4 and n_video == 1,
                f"status={res17['status']} n_audio={n_audio} "
                f"rows={json.dumps(r17, ensure_ascii=False)}")
+        expect("C17_remux_generic_报告与keep-work",
+               rem17.get("mode") == "generic"
+               and rem17.get("audio_replaced") is True
+               and rem17.get("no_metadata") is False
+               and cs17.get("status") == "applied"
+               and bool(keep_dirs),
+               f"remux={json.dumps(rem17, ensure_ascii=False)} "
+               f"sync={cs17.get('status')} work={len(keep_dirs)}")
     else:
-        expect("C17_transparent_视频_stream_copy", False,
+        expect("C17_remux_generic_视频_stream_copy", False,
                f"rc={rc} tail={tail[-200:]}")
-        expect("C17_transparent_untouched轨原样", False, "transparent 未产出")
-        expect("C17_transparent_同步效果", False, "transparent 未产出")
+        expect("C17_remux_generic_untouched轨原样", False, "remux 未产出")
+        expect("C17_remux_generic_同步效果", False, "remux 未产出")
+        expect("C17_remux_generic_报告与keep-work", False, "remux 未产出")
 
-    # --- C18: transparent 全部已对齐 -> 输出与源字节级一致 ---
-    out18 = OUT_DIR / "c18_sync_aligned_copy"
-    rc, tail = _run_1kt(p1c, out18, "--channel-sync-transparent",
-                        timeout=1800)
+    # --- C18: --remux --channel-sync 全部已对齐 -> 仍重建容器 (不再字节拷贝)
+    # v0.9.24 语义: already_aligned 时不替换音频, 但 `--remux` 总是重建容器
+    # (去掉相机 chunk 的未用尾部), 所以**不再**要求输出与源字节一致。
+    # generic 分支忽略 --no-metadata: 没有相机元数据可剥, 非音视频轨
+    # (这里用字幕轨代表) 必须原样保留。
+    out18 = OUT_DIR / "c18_remux_aligned"
+    rc, tail = _run_1kt(p1c, out18, "--remux", "--channel-sync",
+                        "--no-metadata", "--check", "basic", timeout=1800)
     final18 = out18 / "sync_p1_c.MP4"
     if rc == 0 and final18.is_file():
         h_src = hashlib.sha256(src_c.read_bytes()).hexdigest()
         h_dst = hashlib.sha256(final18.read_bytes()).hexdigest()
-        expect("C18_transparent_全对齐_字节一致", h_src == h_dst,
-               f"sha256 equal={h_src == h_dst}")
+        v_src, v_dst = vstream_md5(src_c), vstream_md5(final18)
+        a_keep = all(astream_hash(src_c, i) == astream_hash(final18, i)
+                     for i in range(4))
+        res18 = recheck(final18, WORK, "c18_recheck")
+        rep18 = remux_report(out18, "sync_p1_c")
+        cs18 = rep18.get("channel_sync") or {}
+        rem18 = rep18.get("remux") or {}
+        v18 = ffprobe_json(final18)
+        types18 = [s.get("codec_type") for s in v18.get("streams", [])]
+        expect("C18_remux_aligned_视频_streamhash一致",
+               v_src and v_src == v_dst, f"src={v_src} dst={v_dst}")
+        expect("C18_remux_aligned_音频按预期 (无替换, payload 逐字节一致)",
+               a_keep and types18.count("audio") == 4,
+               f"audio_hashes_equal={a_keep} audio={types18.count('audio')}")
+        expect("C18_remux_aligned_仍重建容器 (不再字节拷贝)",
+               h_src != h_dst, f"sha_equal={h_src == h_dst}")
+        expect("C18_remux_generic_忽略_no_metadata (非音视频轨保留)",
+               types18.count("subtitle") == 1
+               and rem18.get("kind") == "generic",
+               f"types={types18} kind={rem18.get('kind')}")
+        expect("C18_remux_aligned_同步终态 already_aligned",
+               res18["status"] == "already_aligned"
+               and cs18.get("status") == "already_aligned"
+               and rem18.get("audio_replaced") is False,
+               f"status={res18['status']} sync={cs18.get('status')} "
+               f"replaced={rem18.get('audio_replaced')}")
+        expect("C18_remux_aligned_默认失败重试为 0 次 (attempt=1)",
+               rem18.get("attempt") == 1,
+               f"attempt={rem18.get('attempt')}")
     else:
-        expect("C18_transparent_全对齐_字节一致", False,
-               f"rc={rc} tail={tail[-200:]}")
+        for name in ("C18_remux_aligned_视频_streamhash一致",
+                     "C18_remux_aligned_音频按预期 (无替换, payload 逐字节一致)",
+                     "C18_remux_aligned_仍重建容器 (不再字节拷贝)",
+                     "C18_remux_generic_忽略_no_metadata (非音视频轨保留)",
+                     "C18_remux_aligned_同步终态 already_aligned",
+                     "C18_remux_aligned_默认失败重试为 0 次 (attempt=1)"):
+            expect(name, False, f"rc={rc} tail={tail[-200:]}")
 
     # --- C19: 确定性 — 同输入两次运行 JSON 逐字节一致 ---
     try:
@@ -480,7 +568,11 @@ def l3_channel_sync_p1() -> None:
     else:
         expect("C22_过短轨_untouched", False, "合成失败")
 
-    # C23: transparent 对不满足布局的文件 -> 输出 = 源文件原样拷贝
+    # C23: --remux --channel-sync 对不满足对齐布局的文件 -> 仍 remux、原音频
+    # 2ch PCM 不满足对齐布局 -> 同步 no-op (not_eligible), 但 remux 照常重建
+    # 容器, 原音频 payload 不变 (generic 硬校验会验这一点)。
+    # 纯音频 .mov 没有视频轨: generic remux 无法重建 -> 明确失败 (rc=1,
+    # 不产出)。v0.9.24 起**不再**把源文件原样拷贝当作成功。
     p1g = IN_DIR / "sync_p1" / "g"
     shutil.rmtree(p1g, ignore_errors=True)
     p1g.mkdir(parents=True, exist_ok=True)
@@ -499,29 +591,41 @@ def l3_channel_sync_p1() -> None:
            "-c:a", "pcm_s16le", "-ar", "48000", "-ac", "1",
            "-f", "mov", src23b, timeout=600)
     if src23.is_file() and src23b.is_file():
-        out23 = OUT_DIR / "c23_transparent_not_eligible"
-        rc, tail = _run_1kt(p1g, out23, "--channel-sync-transparent",
-                            timeout=1800)
+        out23 = OUT_DIR / "c23_remux_not_eligible"
+        rc, tail = _run_1kt(p1g, out23, "--remux", "--channel-sync",
+                            "--check", "basic", timeout=1800)
         final23 = out23 / "sync_p1_g.MP4"
-        # 输出扩展名跟随源文件（.mov 源 -> .mov 产物）。
         final23b = out23 / "sync_p1_gb_audio_only.mov"
-        if rc == 0 and final23.is_file() and final23b.is_file():
-            h_src = hashlib.sha256(src23.read_bytes()).hexdigest()
-            h_dst = hashlib.sha256(final23.read_bytes()).hexdigest()
-            expect("C23_transparent_非资格_原样拷贝", h_src == h_dst,
-                   f"sha256 equal={h_src == h_dst}")
-            h_src = hashlib.sha256(src23b.read_bytes()).hexdigest()
-            h_dst = hashlib.sha256(final23b.read_bytes()).hexdigest()
-            expect("C23_transparent_纯音频_探测回退拷贝", h_src == h_dst,
-                   f"sha256 equal={h_src == h_dst}")
+        rep23 = remux_report(out23, "sync_p1_g")
+        cs23 = rep23.get("channel_sync") or {}
+        rem23 = rep23.get("remux") or {}
+        sum23 = remux_summary(out23)
+        if final23.is_file():
+            v_src, v_dst = vstream_md5(src23), vstream_md5(final23)
+            a_src = astream_hash(src23, 0)
+            a_dst = astream_hash(final23, 0)
+            expect("C23_remux_非资格_仍重建容器_原音频",
+                   v_src and v_src == v_dst and a_src and a_src == a_dst
+                   and rem23.get("audio_replaced") is False
+                   and cs23.get("status") == "not_eligible",
+                   f"video_equal={v_src == v_dst} "
+                   f"audio_equal={a_src == a_dst} "
+                   f"sync={cs23.get('status')} "
+                   f"replaced={rem23.get('audio_replaced')}")
         else:
-            expect("C23_transparent_非资格_原样拷贝", False,
+            expect("C23_remux_非资格_仍重建容器_原音频", False,
                    f"rc={rc} tail={tail[-200:]}")
-            expect("C23_transparent_纯音频_探测回退拷贝", False,
-                   f"rc={rc} tail={tail[-200:]}")
+        # 纯音频源: 没有视频轨, remux 明确失败; 不得产出源文件拷贝。
+        expect("C23_remux_纯音频无视频轨_明确失败 (不再原样拷贝)",
+               not final23b.is_file()
+               and sum23.get("failed") == 1
+               and "no video track" in (tail or ""),
+               f"rc={rc} failed={sum23.get('failed')} "
+               f"tail={tail[-160:]}")
     else:
-        expect("C23_transparent_非资格_原样拷贝", False, "2ch 合成失败")
-        expect("C23_transparent_纯音频_探测回退拷贝", False, "2ch 合成失败")
+        expect("C23_remux_非资格_仍重建容器_原音频", False, "2ch 合成失败")
+        expect("C23_remux_纯音频无视频轨_明确失败 (不再原样拷贝)", False,
+               "2ch 合成失败")
 
     # C24: 极低 SNR (独立噪声, 与锚点不相关) -> 该轨 untouched, 其它轨同步
     src24 = make_audio4(

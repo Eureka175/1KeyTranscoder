@@ -379,6 +379,12 @@ patch 引入、帧数/PTS 差异、常量偏移对齐（不是简单的窗口平
 | HD-G08 | P1 | 多音轨素材 | 同上 | 音频保持：stream count、channel count、sample rate、channel layout 全等 | ffprobe 全字段比对 | auto | |
 | HD-G09 | P1 | 多流输入（4 audio + 1 rtmd + 1 video） | 同上 | multi-stream 输入的基础回归：交付物流清单与集成前一致 | 流清单比对 | auto | |
 
+> **v0.9.24 更新（2026-11-25）**：`--channel-sync-transparent` 已删除，透明
+> 重封装入口改为 `--remux --channel-sync`。HD-G01 的“输出与源 SHA256 相同”
+> 断言**不再成立**（`--remux` 总是重建容器）；该用例应改为校验：已对齐素材
+> 音频 untouched（逐样本/帧不变）、容器被重建（删 padding）、元数据经
+> fast restore 完整恢复。矩阵其余行不受影响。
+
 ---
 
 ## H. Resume / retry / interruption

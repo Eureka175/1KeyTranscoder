@@ -9,11 +9,16 @@ step (`_APPLY-BACK.ps1` is generated for it and is deliberately not executed
 here) because an in-place rewrite of a 2 GB camera original is not something to
 do on the strength of a log line.
 
-Why the library entry point rather than `1kt.py --channel-sync-transparent`:
+Why the library entry point rather than a CLI batch run
+(`1kt.py --remux --channel-sync`, or the pre-v0.9.24
+`1kt.py --channel-sync-transparent` which no longer exists):
 the CLI batch loop discovers a whole directory, so repairing 14 files out of a
-235-file directory would copy the other 221 as well (94 GiB of archive in
+235-file directory would remux/copy the other 221 as well (94 GiB of archive in
 scope — it does not fit, and it is not wanted).  `run_channel_sync` is the same
-function the CLI calls with `transparent=True`; only path control differs.
+function the CLI calls; only path control differs.  This research script still
+drives the core-level `transparent=True` container hook directly (it predates
+the v0.9.24 remux rebuild); the production path for new work is
+`--remux --channel-sync`.
 
 Selection is `status == "applied"` from an already-measured arm.  `applied`
 means the producer decided the track is off by more than `aligned_max_ms` and

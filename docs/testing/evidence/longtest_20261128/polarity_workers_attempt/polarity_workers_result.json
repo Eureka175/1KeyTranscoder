@@ -1,0 +1,28 @@
+{
+  "experiment": "parallel polarity window detection (KTS_POLARITY_WORKERS default 8)",
+  "result": "ACCEPTED: same votes/SHA, lt_polarity much shorter",
+  "C1305": {
+    "workers1": {
+      "lt_polarity_s": 15.914,
+      "wall_s": 85.827,
+      "sha": "281adbd0afb78b7fd10535f4d449203b3fdbf50371c1336fd146b1283d03de87"
+    },
+    "workers8": {
+      "lt_polarity_s": 5.332,
+      "wall_s": 78.097,
+      "sha": "281adbd0afb78b7fd10535f4d449203b3fdbf50371c1336fd146b1283d03de87"
+    }
+  },
+  "C1306_workers8": {
+    "lt_polarity_s": 5.253,
+    "wall_s": 69.163,
+    "sha": "1dd49c45ee4706371f3a03fceaca41e16c008c1b5aa1d0a7dfe555a8b3b82dee"
+  },
+  "conclusion": "Window votes are independent and aggregation order-independent; exact output parity. Default 8, env override retained.",
+  "C1305_workers16": {
+    "lt_polarity_s": 5.163,
+    "wall_s": 77.506,
+    "sha": "281adbd0afb78b7fd10535f4d449203b3fdbf50371c1336fd146b1283d03de87"
+  },
+  "decision": "default 8; workers16 gave only ~0.2s further lt_polarity gain and no meaningful wall gain"
+}

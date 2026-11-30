@@ -1,0 +1,12 @@
+{
+  "experiment": "KTS_GPU_FRAME_BATCH=1 + KTS_GPU_FRAME_HYBRID=1 for anchor estimation",
+  "result": "REJECTED: output SHA changed and slower",
+  "sha_actual": "de3419e412fc7e85498204ee11372b90fef663ce2066a9c3dbb0cb94fd589cc1",
+  "sha_expected": "281adbd0afb78b7fd10535f4d449203b3fdbf50371c1336fd146b1283d03de87",
+  "timing": {
+    "wall_s": 218.925,
+    "anchor_estimation_s": 122.569,
+    "baseline_wall_s": 92.6
+  },
+  "conclusion": "GPU frame batch changes C1305 audio result and is ~2.4x slower in current long-take path; keep opt-in off."
+}

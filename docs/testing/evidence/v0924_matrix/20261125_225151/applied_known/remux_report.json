@@ -1,0 +1,321 @@
+{
+  "original": "F:\\1KeyTranscoder\\work\\v0924_notes\\matrix\\20261125_225151\\applied_known\\in\\applied_known_shift.mp4",
+  "final": "F:\\1KeyTranscoder\\work\\v0924_notes\\matrix\\20261125_225151\\applied_known\\out\\.1ktwork\\applied_known_shift-aed4d4d6\\final.mp4",
+  "summary": {
+    "PRESERVED": 45,
+    "MODIFIED": 0,
+    "MISSING": 0,
+    "UNKNOWN": 0
+  },
+  "structural_success": true,
+  "critical_missing": [],
+  "critical_modified": [],
+  "items": [
+    {
+      "item": "ftyp.brands",
+      "status": "PRESERVED",
+      "detail": "XAVC 17506303"
+    },
+    {
+      "item": "timeline.movie_timescale",
+      "status": "PRESERVED",
+      "detail": "'60000'"
+    },
+    {
+      "item": "timeline.movie_duration",
+      "status": "PRESERVED",
+      "detail": "'7200193'"
+    },
+    {
+      "item": "track_count",
+      "status": "PRESERVED",
+      "detail": "6"
+    },
+    {
+      "item": "video.resolution",
+      "status": "PRESERVED",
+      "detail": "3840x2160"
+    },
+    {
+      "item": "video.frame_count",
+      "status": "PRESERVED",
+      "detail": "'7193'"
+    },
+    {
+      "item": "video.frame_rate",
+      "status": "PRESERVED",
+      "detail": "'60000/1001'"
+    },
+    {
+      "item": "video.color_primaries",
+      "status": "PRESERVED",
+      "detail": "'bt709'"
+    },
+    {
+      "item": "video.color_transfer",
+      "status": "PRESERVED",
+      "detail": "'bt709'"
+    },
+    {
+      "item": "video.color_space",
+      "status": "PRESERVED",
+      "detail": "'bt709'"
+    },
+    {
+      "item": "video.color_range",
+      "status": "PRESERVED",
+      "detail": "'tv'"
+    },
+    {
+      "item": "video.timescale",
+      "status": "PRESERVED",
+      "detail": "60000"
+    },
+    {
+      "item": "video.track_duration",
+      "status": "PRESERVED",
+      "detail": "7200193"
+    },
+    {
+      "item": "video.stts",
+      "status": "PRESERVED",
+      "detail": "[[7193, 1001]]"
+    },
+    {
+      "item": "video.elst",
+      "status": "PRESERVED",
+      "detail": "durations match"
+    },
+    {
+      "item": "video.codec",
+      "status": "PRESERVED",
+      "detail": "original=hevc final=hevc (hevc expected)"
+    },
+    {
+      "item": "video.encode",
+      "status": "PRESERVED",
+      "detail": "video re-encoded, temporally 1:1"
+    },
+    {
+      "item": "audio.streams",
+      "status": "PRESERVED",
+      "detail": "[('pcm_s24be', '48000', 1, 's32'), ('pcm_s24be', '48000', 1, 's32'), ('pcm_s24be', '48000', 1, 's32'), ('pcm_s24be', '48000', 1, 's32')]"
+    },
+    {
+      "item": "audio.tracks",
+      "status": "PRESERVED",
+      "detail": "[('ipcm', 48000, 5760000, 7200000, 5760000), ('ipcm', 48000, 5760000, 7200000, 5760000), ('ipcm', 48000, 5760000, 7200000, 5760000), ('ipcm', 48000, 5760000, 7200000, 5760000)]"
+    },
+    {
+      "item": "audio.sample_rate",
+      "status": "PRESERVED",
+      "detail": "'48000'"
+    },
+    {
+      "item": "audio.channels",
+      "status": "PRESERVED",
+      "detail": "1"
+    },
+    {
+      "item": "audio.sample_entry",
+      "status": "PRESERVED",
+      "detail": "'ipcm'"
+    },
+    {
+      "item": "audio.track_duration",
+      "status": "PRESERVED",
+      "detail": "7200000"
+    },
+    {
+      "item": "audio.duration",
+      "status": "PRESERVED",
+      "detail": "120.000s vs 120.000s"
+    },
+    {
+      "item": "rtmd.sample_entry",
+      "status": "PRESERVED",
+      "detail": "'rtmd'"
+    },
+    {
+      "item": "rtmd.handler",
+      "status": "PRESERVED",
+      "detail": "'meta'"
+    },
+    {
+      "item": "rtmd.timescale",
+      "status": "PRESERVED",
+      "detail": "60000"
+    },
+    {
+      "item": "rtmd.sample_count",
+      "status": "PRESERVED",
+      "detail": "7193"
+    },
+    {
+      "item": "rtmd.constant_sample_size",
+      "status": "PRESERVED",
+      "detail": "19456"
+    },
+    {
+      "item": "rtmd.stts",
+      "status": "PRESERVED",
+      "detail": "[[7192, 1001], [1, 808]]"
+    },
+    {
+      "item": "rtmd.duration",
+      "status": "PRESERVED",
+      "detail": "7200000"
+    },
+    {
+      "item": "rtmd.track_duration",
+      "status": "PRESERVED",
+      "detail": "7200000"
+    },
+    {
+      "item": "rtmd.elst",
+      "status": "PRESERVED",
+      "detail": "[]"
+    },
+    {
+      "item": "rtmd.payload_sha256",
+      "status": "PRESERVED",
+      "detail": "'979471b16af8886dde1ba22266658cf9ca69d0087a0243d8ea7ff72e0468ec4c'"
+    },
+    {
+      "item": "rtmd.tref_cdsc",
+      "status": "PRESERVED",
+      "detail": ""
+    },
+    {
+      "item": "rtmd.timecode_tag",
+      "status": "PRESERVED",
+      "detail": "01:20:07:18"
+    },
+    {
+      "item": "nrtm.meta",
+      "status": "PRESERVED",
+      "detail": "hdlr=nrtm"
+    },
+    {
+      "item": "nrtm.lens_profile.name",
+      "status": "PRESERVED",
+      "detail": "'Lens profile'"
+    },
+    {
+      "item": "nrtm.lens_profile.item_type",
+      "status": "PRESERVED",
+      "detail": "'00000000'"
+    },
+    {
+      "item": "nrtm.lens_profile.size",
+      "status": "PRESERVED",
+      "detail": "7903"
+    },
+    {
+      "item": "nrtm.lens_profile.sha256",
+      "status": "PRESERVED",
+      "detail": "'d1493ef74a7550f508e3c0e5c001611ec403a9a857eb4fbdebce6f0589e5ff41'"
+    },
+    {
+      "item": "nrtm.xml.sha256",
+      "status": "PRESERVED",
+      "detail": "'55ee1ee7fd86cf36d796749a3ae2ebbee4c929c3b5a79d52c80f52efefeab9d0'"
+    },
+    {
+      "item": "uuid.PROF",
+      "status": "PRESERVED",
+      "detail": "1 box(es), bytes+context match"
+    },
+    {
+      "item": "uuid.USMT",
+      "status": "PRESERVED",
+      "detail": "7 box(es), bytes+context match"
+    },
+    {
+      "item": "uuid.unknown.{BE7ACFCB-97A",
+      "status": "PRESERVED",
+      "detail": "verbatim at root"
+    }
+  ],
+  "gyroflow": {
+    "tool": "D:\\Gyroflow-windows64\\Gyroflow.exe",
+    "status": "PASS",
+    "detail": "240007 IMU samples, Sony ILCE-7M5, identifier and timeline match",
+    "original": {
+      "imu_samples": 240007,
+      "detected_source": "Sony ILCE-7M5",
+      "camera_identifier": "sony-ilce-7m5-20-200mmf3.5-6.3dg|contempo-20.00mm-3840x2160@59940",
+      "lens_model": "20-200mm F3.5-6.3 DG | Contempo",
+      "frame_rate": 59.94005994005994,
+      "frame_readout_time": 14.754,
+      "has_lens_profile": true,
+      "has_lens_positions": true
+    },
+    "final": {
+      "imu_samples": 240007,
+      "detected_source": "Sony ILCE-7M5",
+      "camera_identifier": "sony-ilce-7m5-20-200mmf3.5-6.3dg|contempo-20.00mm-3840x2160@59940",
+      "lens_model": "20-200mm F3.5-6.3 DG | Contempo",
+      "frame_rate": 59.94005994005994,
+      "frame_readout_time": 14.754,
+      "has_lens_profile": true,
+      "has_lens_positions": true
+    },
+    "mismatches": {}
+  },
+  "remux": {
+    "mode": "sony-xavc",
+    "kind": "sony",
+    "source_bytes": 1335451674,
+    "output_bytes": 1335452749,
+    "saved_bytes": -1075,
+    "saved_pct": -0.0,
+    "check_level": "advanced",
+    "no_metadata": false,
+    "audio_replaced": true,
+    "sync_status": "applied",
+    "attempt": 1
+  },
+  "channel_sync": {
+    "status": "applied",
+    "detail": "measure -> fix -> verify OK (1/4 fixed)",
+    "anchor_stream": 0,
+    "result_scope": "file",
+    "file_copied": false,
+    "audio_files": [
+      "audio_0.mov",
+      "audio_1.mov",
+      "audio_2.mov",
+      "audio_3.mov"
+    ],
+    "fixed_files": [
+      "audio_2.mov"
+    ],
+    "channels": [
+      {
+        "stream": 0,
+        "decision": "anchor",
+        "shift_samples": null,
+        "reason": null
+      },
+      {
+        "stream": 1,
+        "decision": "already_aligned",
+        "shift_samples": null,
+        "reason": null
+      },
+      {
+        "stream": 2,
+        "decision": "fixed",
+        "shift_samples": 480,
+        "reason": null
+      },
+      {
+        "stream": 3,
+        "decision": "already_aligned",
+        "shift_samples": null,
+        "reason": null
+      }
+    ]
+  }
+}

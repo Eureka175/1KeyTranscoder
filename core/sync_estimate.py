@@ -562,6 +562,86 @@ def peak_noise_ratio(
     return v / nf
 
 
+def _sample_pair_snr_gpu(
+    ref: Any, tgt: Any, *, sample_rate: int, frame_ms: float,
+    hop_ms: float, search_window_ms: float, coarse_rate: int,
+    frame_min_rms_dbfs: float, samples: int, seed: int,
+) -> dict[str, float] | None:
+    """Optional GPU frame-surface version of sample_pair_snr.
+
+    Only the PHAT surface computation moves to the GPU; sampling indices,
+    RMS gate and peak/noise-ratio formula are the CPU definitions.
+    """
+    if os.environ.get("KTS_GPU_STEREO", "0").strip().lower() in (
+            "", "0", "off", "false", "no"):
+        return None
+    try:
+        from .gpu_align import runtime as _gpu_runtime
+        ctx = _gpu_runtime.current_run()
+        if ctx is None:
+            return None
+        sess = ctx.session()
+        if sess is None:
+            return None
+        from .gpu_align.frame_gcc import FrameGccEngine
+        import math as _math
+
+        q = int(sample_rate) // int(coarse_rate)
+        f_c = int(round(frame_ms * coarse_rate / 1000.0))
+        h_c = int(round(hop_ms * coarse_rate / 1000.0))
+        s_c = int(_math.ceil(search_window_ms * coarse_rate / 1000.0))
+        rms_floor = 10.0 ** (frame_min_rms_dbfs / 20.0)
+        n = min(ref.shape[0], tgt.shape[0])
+        n_frames = 0 if n < f_c * q else (n - f_c * q) // (h_c * q) + 1
+        out = {"samples": 0.0, "frames_total": float(n_frames),
+               "median": float("nan"), "p25": float("nan"),
+               "p75": float("nan")}
+        if n_frames <= 0:
+            return out
+        k = min(int(samples), n_frames)
+        idx = (range(n_frames) if k >= n_frames else
+               np.random.default_rng(seed).choice(n_frames, size=k,
+                                                  replace=False))
+        refs = np.empty((len(idx), f_c), dtype=np.float64)
+        tgts = np.empty((len(idx), f_c + 2 * s_c), dtype=np.float64)
+        for j, kk in enumerate(idx):
+            c0 = int(kk) * h_c
+            refs[j] = _coarse_slice(ref, c0, c0 + f_c, q)
+            tgts[j] = _coarse_slice(tgt, c0 - s_c, c0 + f_c + s_c, q)
+        eng = FrameGccEngine(sess.backend, policy=sess.policy)
+        try:
+            sb = eng.surfaces(refs, tgts, lag0=s_c, search_lo=-s_c,
+                              search_hi=s_c, rms_gate=rms_floor)
+            try:
+                ctx.metrics.record_engine(created=True)
+                for st in eng.stats:
+                    ctx.metrics.record_batch(st)
+            except Exception:                          # noqa: BLE001
+                pass
+        finally:
+            eng.close()
+        vals: list[float] = []
+        nf = _math.sqrt(2.0 * _math.log(sb.nfft)) / _math.sqrt(sb.nfft)
+        for row, ok in zip(sb.windows, sb.valid):
+            if not bool(ok) or nf <= 0.0:
+                continue
+            v = max(float(np.max(row)), 0.0)
+            neg = -float(np.min(row))
+            if neg > v * 1.2:
+                v = neg
+            vals.append(v / nf)
+        if not vals:
+            return out
+        arr = np.asarray(vals, dtype=np.float64)
+        out["samples"] = float(arr.size)
+        out["median"] = float(np.median(arr))
+        out["p25"] = float(np.percentile(arr, 25))
+        out["p75"] = float(np.percentile(arr, 75))
+        return out
+    except Exception:                                  # noqa: BLE001
+        return None
+
+
 def sample_pair_snr(
     ref: Any,
     tgt: Any,
@@ -604,6 +684,17 @@ def sample_pair_snr(
            "p75": float("nan")}
     if n_frames <= 0:
         return out
+
+    if os.environ.get("KTS_GPU_STEREO", "0").strip().lower() not in (
+            "", "0", "off", "false", "no"):
+        _gpu_snr = _sample_pair_snr_gpu(
+            ref, tgt, sample_rate=sample_rate, frame_ms=frame_ms,
+            hop_ms=hop_ms, search_window_ms=search_window_ms,
+            coarse_rate=coarse_rate,
+            frame_min_rms_dbfs=frame_min_rms_dbfs,
+            samples=samples, seed=seed)
+        if _gpu_snr is not None:
+            return _gpu_snr
 
     k = min(int(samples), n_frames)
     if k >= n_frames:
@@ -1806,9 +1897,12 @@ def measure_window_delays(
                 _align_sess = _align_eng = None
 
         _refine_batch_eng = None
+        # Exact GPU refine batching is on by default for GPU alignment: it
+        # preserves C1305/C1306 output SHA256 and raises the GPU active ratio
+        # from ~10-12% to ~18-20% (env 0 keeps the per-window CPU refine).
         _use_batch_refine = (
             _align_sess is not None
-            and os.environ.get("KTS_GPU_REFINE_BATCH", "0").strip().lower()
+            and os.environ.get("KTS_GPU_REFINE_BATCH", "1").strip().lower()
             not in ("", "0", "off", "false", "no"))
         if _use_batch_refine:
             try:
@@ -2061,6 +2155,22 @@ def measure_window_delays(
             windows.append(row)
 
         if _pending_refine and _refine_batch_eng is not None:
+            # Quiesce the background surface producer before issuing the
+            # full-rate refine batch.  Otherwise two threads issue cuFFT/
+            # elementwise work against the same backend; serialization via the
+            # lock made a rare C1306 window flip between runs.  Joining here
+            # makes the GPU call order (and therefore exact refine output)
+            # deterministic.
+            if _surf_thread is not None:
+                try:
+                    _surf_stop.set()
+                except Exception:                      # noqa: BLE001
+                    pass
+                try:
+                    _surf_thread.join(timeout=3)
+                except Exception:                      # noqa: BLE001
+                    pass
+                _surf_thread = None
             try:
                 from .gpu_align.refine_batch import RefineRequest
                 _reqs = []
