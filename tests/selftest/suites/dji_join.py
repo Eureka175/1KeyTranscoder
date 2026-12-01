@@ -195,6 +195,54 @@ def l1_dji_join_contract() -> None:
                and "generated_at" in payload,
                f"{paths['plan'].name}")
 
+    # ---- prepare_staging: actual staging root path must reach os.getpid ----
+    # Regression for v0.9.24 packaged NameError (missing `import os`).
+    with tempfile.TemporaryDirectory(prefix="1kt-dji-stage-") as td:
+        import os
+        from types import SimpleNamespace
+
+        import core.dji_join as cj
+        from production import dji_stage
+
+        (Path(td) / "in").mkdir()
+        (Path(td) / "out").mkdir()
+
+        class _DummyStager:
+            def __init__(self, **kwargs):
+                self.staging_root = kwargs["staging_root"]
+                self.sources = []
+                self.report_dir = None
+
+            def prepare(self):
+                pass
+
+        old = (cj.ProgressiveStager, cj.detect_plan, cj.write_reports)
+        try:
+            cj.ProgressiveStager = _DummyStager
+            cj.detect_plan = lambda *a, **k: SimpleNamespace(
+                groups=[object()], joined_count=1,
+                grouped_source_count=2, singles=[])
+            cj.write_reports = lambda **k: {
+                "plan": Path(td) / "plan.json",
+                "joined": Path(td) / "joined.json",
+            }
+            stager, rc = dji_stage.prepare_staging(
+                args=SimpleNamespace(dry_run=False,
+                                     dji_join_keep_temp=False),
+                input_root=Path(td) / "in",
+                output_root=Path(td) / "out",
+                ffprobe=Path("ffprobe"), gpac=None,
+                log=lambda _msg: None,
+            )
+            record(
+                "dji-stage: prepare_staging 的 staging 根包含 os.getpid()",
+                rc is None and stager is not None
+                and str(os.getpid()) in stager.staging_root.name,
+                f"staging_root={getattr(stager, 'staging_root', None)}",
+            )
+        finally:
+            cj.ProgressiveStager, cj.detect_plan, cj.write_reports = old
+
     # ---- CLI 开关: 默认关闭, --dji-join 才打开 ----
     parse_args = _parse_args()
     old_argv = sys.argv

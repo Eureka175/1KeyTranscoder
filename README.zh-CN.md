@@ -225,6 +225,7 @@ python tests\full_autotest.py --level full
 
 ## 文档
 
+- [v0.9.24.1 发布说明（prerelease patch）](docs/release_notes_v0.9.24.1.md)
 - [v0.9.24 发布说明（prerelease）](docs/release_notes_v0.9.24.md)
 - [v0.9.23 发布说明](docs/release_notes_v0.9.23.md)
 - [v0.9.22 发布说明](docs/release_notes_v0.9.22.md)

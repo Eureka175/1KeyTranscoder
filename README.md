@@ -252,6 +252,7 @@ environment-only checks report FAIL.
 
 ## Documentation
 
+- [Release notes v0.9.24.1 (prerelease patch)](docs/release_notes_v0.9.24.1.md)
 - [Release notes v0.9.24 (prerelease)](docs/release_notes_v0.9.24.md)
 - [Release notes v0.9.23](docs/release_notes_v0.9.23.md)
 - [Release notes v0.9.22](docs/release_notes_v0.9.22.md)
