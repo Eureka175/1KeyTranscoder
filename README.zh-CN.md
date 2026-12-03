@@ -58,7 +58,7 @@ python tests\watchfolder\test_watchfolder.py
 | `qsv`, `qsv-av1` | QSVEncC 的 HEVC / AV1 |
 | `x265`, `svtav1` | 软件 HEVC / AV1 |
 
-预设：`uhq`、`hq`、`small`、`fast`。
+预设：`uhq`、`hq`、`small`、`smaller`、`fast`。
 
 ## DJI Action 分段录制
 

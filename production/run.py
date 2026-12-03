@@ -1200,32 +1200,28 @@ def main() -> int:
 
     status.mark_finished()
 
-    # DJI split-join staging lifecycle: every joined source is reclaimed as
-    # soon as its encode is delivered; the remaining staging tree (hardlinks
-    # plus any failed/never-joined groups) is removed after a fully
-    # successful run.  A failed run, a join failure or
-    # --dji-join-keep-temp keeps it so the joins can be inspected/retried
-    # without re-reading every source again.
+    # DJI split-join staging lifecycle: active encode and the just-finished
+    # group's verification source remain staged; every joined source is
+    # reclaimed once it is no longer needed.  The remaining tree is removed
+    # at the end of the run by default; only --dji-join-keep-temp preserves
+    # it (the per-group async prefetch logic is unchanged).
     if dji_pipeline is not None:
         paths = dji_pipeline.write_report()
         logger.info("[DJI-JOIN] joined report | %s",
                     paths.get("joined", paths["plan"]))
-        if (
-            getattr(args, "dji_join_keep_temp", False)
-            or counters["failed"]
-            or dji_pipeline.error is not None
-        ):
+        if getattr(args, "dji_join_keep_temp", False):
             logger.info(
-                "[DJI-JOIN] staging kept | %s (failed=%d, keep-temp=%s, "
-                "join_error=%s)",
-                dji_pipeline.root, counters["failed"],
-                bool(getattr(args, "dji_join_keep_temp", False)),
-                bool(dji_pipeline.error is not None),
+                "[DJI-JOIN] staging kept | %s (keep-temp=True)",
+                dji_pipeline.root,
             )
             dji_pipeline.close(keep=True)
         else:
             release_staging()
-            logger.info("[DJI-JOIN] staging removed | %s", dji_pipeline.root)
+            logger.info(
+                "[DJI-JOIN] staging removed | %s (failed=%d, join_error=%s)",
+                dji_pipeline.root, counters["failed"],
+                bool(dji_pipeline.error is not None),
+            )
 
     logger.info("============================================================")
     logger.info(

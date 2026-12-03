@@ -70,6 +70,25 @@
       "gop_len": 0,
       "tile_columns": 2
     },
+    "SMALLER": {
+      "preset": "quality",
+      "tune": "hq",
+      "profile": "high",
+      "output_depth": 10,
+      "qvbr": 40,
+      "max_bitrate": 28000,
+      "vbv_bufsize": 84000,
+      "aq": true,
+      "aq_strength": 6,
+      "aq_temporal": true,
+      "lookahead": 24,
+      "bframes": 7,
+      "bref_mode": "each",
+      "refs_forward": 3,
+      "refs_backward": 2,
+      "gop_len": 0,
+      "tile_columns": 2
+    },
     "FAST": {
       "preset": "default",
       "tune": "hq",

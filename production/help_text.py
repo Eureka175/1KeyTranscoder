@@ -25,7 +25,7 @@ Usage
 
 Common options
   --input, --output             Input tree and output tree (required).
-  --preset                      uhq | hq | small | fast          (default: hq)
+  --preset                      uhq | hq | small | smaller | fast  (default: hq)
   --encoder                     x265 | svtav1 | nvenc | qsv | nvenc-av1 | qsv-av1
                                 (default: encoder declared by config/nvenc.json)
   --output-depth                8 | 10 | 12                       (default: 10)
@@ -166,7 +166,7 @@ HELP_BY_OPTION: dict[str, str] = {
     "--version": "Print version information and exit.",
     "--input": "Input root directory. Required.",
     "--output": "Output root directory. Required.",
-    "--preset": "Quality preset (case-insensitive): UHQ, HQ, SMALL, FAST. Default: HQ.",
+    "--preset": "Quality preset (case-insensitive): UHQ, HQ, SMALL, SMALLER, FAST. Default: HQ.",
     "--encoder": (
         "Encoder backend. Default: the encoder declared by the config file "
         "(config/nvenc.json when --config is omitted). Hardware backends never "

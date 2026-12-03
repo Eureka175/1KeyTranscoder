@@ -1,0 +1,41 @@
+{
+  "started": "2026-11-23T19:29:24",
+  "python": "3.11.1 (tags/v3.11.1:a7a450f, Dec  6 2022, 19:58:39) [MSC v.1934 64 bit (AMD64)]",
+  "platform": "Windows-10-10.0.19045-SP0",
+  "cpu": "Intel64 Family 6 Model 165 Stepping 5, GenuineIntel",
+  "machine": "AMD64",
+  "args": {
+    "standard_root": "D:\\rec709",
+    "slog3_root": "D:\\x265-offline-matrix-20261123\\corpus\\slog3_10s",
+    "full_root": null,
+    "run_dir": "D:\\matrix_runs\\run_unattended",
+    "stages": "presets,crf,params,budget",
+    "presets": "UHQ,HQ,SMALL,FAST",
+    "crf_values": "14,16,18,20,22,24,26,28",
+    "standard_crf_values": "16,18,20,22,24,26,28",
+    "crf_preset": "HQ",
+    "params_clips": 4,
+    "budget_bpp": "0.03,0.05,0.08,0.12",
+    "two_pass": false,
+    "limit": null,
+    "preset_filter": null,
+    "log_extra_args": "--no-metadata",
+    "force": false,
+    "list": false
+  },
+  "stages": [
+    "presets",
+    "crf",
+    "params",
+    "budget"
+  ],
+  "presets": [
+    "UHQ",
+    "HQ",
+    "SMALL",
+    "FAST"
+  ],
+  "ffmpeg": "ffmpeg version 2026-06-15-git-44d082edc8-full_build-www.gyan.dev Copyright (c) 2000-2026 the FFmpeg developers",
+  "x265": "Encoder libx265 [libx265 H.265 / HEVC]:",
+  "product_version": "0.9.21"
+}

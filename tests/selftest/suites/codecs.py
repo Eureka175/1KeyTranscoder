@@ -214,7 +214,8 @@ def l1_av1() -> None:
                        ("qsv_av1.json", ROOT / "configs" / "qsv_av1.json")):
         cfg = json.loads(path.read_text(encoding="utf-8"))
         tiers = set(cfg["profile"])
-        record(f"av1.{name} 四档完整", tiers == {"UHQ", "HQ", "SMALL", "FAST"},
+        record(f"av1.{name} 五档完整",
+               tiers == {"UHQ", "HQ", "SMALL", "SMALLER", "FAST"},
                f"tiers={sorted(tiers)}")
         for t, p in cfg["profile"].items():
             if name.startswith("nvenc"):
@@ -237,8 +238,8 @@ def l1_av1() -> None:
     )
     from core.models import SourceInfo
     svt_cfg = load_svtav1_config(ROOT / "configs" / "svtav1.json")
-    record("av1.svtav1.json 加载+四档", set(svt_cfg["profile"])
-           == {"UHQ", "HQ", "SMALL", "FAST"}, f"cfg=ok")
+    record("av1.svtav1.json 加载+五档", set(svt_cfg["profile"])
+           == {"UHQ", "HQ", "SMALL", "SMALLER", "FAST"}, f"cfg=ok")
     for t, p in svt_cfg["profile"].items():
         record(f"av1.svtav1.{t} tune0+crf+preset",
                p.get("tune") == 0 and isinstance(p.get("crf"), int)

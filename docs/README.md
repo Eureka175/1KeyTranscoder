@@ -165,7 +165,9 @@ F:\1KeyTranscoder\
 
 | 文件 | 说明 |
 |---|---|
-| [`release_notes_v0.9.24.md`](release_notes_v0.9.24.md) | **v0.9.24 发布说明（当前工作版本 · 未 commit/tag）**：`--remux` 唯一无损容器入口；`--channel-sync-transparent` 删除并入 `--remux --channel-sync`；generic/DJI 自动识别；Sony 容器恢复统一 fast_restore；根目录 `configs/`/`scripts/` 整理；全片 C1305/C1306 long-take 回归、16 轮连续长跑、确定性复跑与 dev 发布包验证均通过（详见 §7）。⚠️ **尚未发布** |
+| [`release_notes_v0.9.24.2.md`](release_notes_v0.9.24.2.md) | **v0.9.24.2 发布说明（当前 prerelease）**：DJI staging 默认清理；`SMALLER` 五档；NVENC HEVC qvbr / x265 CRF 调整；QSV ICQ vs QVBR 评估归档。 |
+| [`release_notes_v0.9.24.1.md`](release_notes_v0.9.24.1.md) | *上一版（v0.9.24.1 · Prerelease patch）*：修复 `--dji-join` 缺少 `import os` 的启动崩溃。✅ **随 tag `v0.9.24.1`** |
+| [`release_notes_v0.9.24.md`](release_notes_v0.9.24.md) | **v0.9.24 发布说明**：`--remux` 唯一无损容器入口；`--channel-sync-transparent` 删除并入 `--remux --channel-sync`；generic/DJI 自动识别；Sony 容器恢复统一 fast_restore；根目录 `configs/`/`scripts/` 整理；全片 C1305/C1306 long-take 回归、16 轮连续长跑、确定性复跑与 dev 发布包验证均通过（详见 §7）。✅ **随 tag `v0.9.24`（prerelease）** |
 | [`release_notes_v0.9.23.md`](release_notes_v0.9.23.md) | **v0.9.23 发布说明（上一版 · Pre-release）**：`--remux --dji-join` 无损连接+DJI 容器重建（不编码）；remux 校验跟随 `--check` 三档；remux 复用 `--jobs` 调度，校验异步单队列，失败自动重试一次。✅ **随 tag `v0.9.23`（prerelease）** |
 | [`release_notes_v0.9.22.md`](release_notes_v0.9.22.md) | *上一版（v0.9.22 · Pre-release）*：硬件完整性校验默认异步、`--no-metadata` 跳过校验、缩放后 `--check full` 按交付尺寸计算 PSNR/SSIM。✅ **已随 tag `v0.9.22`（prerelease）** |
 | [`release_notes_v0.9.21.md`](release_notes_v0.9.21.md) | *上一版（v0.9.21 · Pre-release）*：DJI 分段连接渐进式 staging。✅ **本地 tag `v0.9.21`（prerelease）** |
@@ -238,6 +240,7 @@ F:\1KeyTranscoder\
 | [`4k-encoder-eval-2026-11-16/README.md`](evaluation/4k-encoder-eval-2026-11-16/README.md) | **4K 编码器全矩阵实测归档（2026-11-16）**：4 硬件编码器 × 4 挡位 × 6 条 30 s 片段（96 输出）+ x265/SVT-AV1 软件对照；含逐片段率-质量、码控撞墙、解码路径、可复现脚本与 SHA-256 校验 | ✅ **权威（实测）** |
 | [`4k-encoder-eval-2026-11-18/README.md`](evaluation/4k-encoder-eval-2026-11-18/README.md) | **4K 编码器长测归档（2026-11-18）**：7 条片段（含室内高噪点）、4 硬件编码器 × 4 挡、x265 FAST/HQ、SVT-AV1 FAST/HQ/SMALL；含 QSV 新 ICQ 效果、码控撞墙、对齐矩阵与 SHA-256 校验 | ✅ **权威（长测）** |
 | [`4k-encoder-eval-2026-11-19/README.md`](evaluation/4k-encoder-eval-2026-11-19/README.md) | **4K 编码器长测归档（2026-11-19）**：12:00 前不跑 NVENC 的全矩阵复测；硬件 112 输出、软件 42 输出、对齐 18/18；含 11-18 复现性与图表包 | ✅ **权威（长测）** |
+| [`qsv-icq-qvbr-20261203/README.md`](evaluation/qsv-icq-qvbr-20261203/README.md) | **QSV HEVC ICQ vs QVBR 对比（2026-12-03）**：17 个 4K 片段、204 次编码；同码率 ICQ 平均高 0.10 VMAF，QVBR 目标码率普遍偏低；含 PDF、图表、原始结果与复现脚本 | ✅ **权威（实测）** |
 
 > **已移入归档的评估文档**（2026-09-12）：`av1_feasibility_report.md`（❌ 已过期）、
 > `svt_av1_archival_assessment.md`、`av1_hw_tuning_guide.md`（各 ⚠️ 部分过期）。

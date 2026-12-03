@@ -21,13 +21,13 @@ from ..paths import FFPROBE, ROOT, record, section
 
 #: 用户实测过的两个 DJI Action 4 分段目录 (L2/L3 用; 不在时显式跳过).
 REAL_ROOTS = (
-    Path(r"F:\Pictures\2026\202611\20261114"),
-    Path(r"F:\Pictures\2026\202611\20261115"),
+    Path(r"I:\DJI_COMP\20261114"),
+    Path(r"I:\DJI_COMP\20261115"),
 )
 #: 只读样本: 最后一组 16 GB + 4 GB 的两段, L3 从中各裁 2 s.
 REAL_GROUP = (
-    Path(r"F:\Pictures\2026\202611\20261115\DJI_20261115164247_0025_D.MP4"),
-    Path(r"F:\Pictures\2026\202611\20261115\DJI_20261115170843_0026_D.MP4"),
+    Path(r"I:\DJI_COMP\20261115\DJI_20261115164247_0025_D.MP4"),
+    Path(r"I:\DJI_COMP\20261115\DJI_20261115170843_0026_D.MP4"),
 )
 
 _BASE_START = datetime(2026, 11, 15, 16, 42, 47)
@@ -194,6 +194,24 @@ def l1_dji_join_contract() -> None:
                payload["sources"] == 0 and payload["groups"] == []
                and "generated_at" in payload,
                f"{paths['plan'].name}")
+
+    # ---- stale staging cleanup: default removes, keep-temp preserves ----
+    with tempfile.TemporaryDirectory(prefix="1kt-dji-stale-") as td:
+        import os
+        from production.dji_stage import cleanup_stale_staging
+
+        stale = Path(td) / ".dji_join_work_20260101_000000_999999"
+        stale.mkdir()
+        (stale / "leftover.bin").write_bytes(b"x")
+        cleanup_stale_staging(Path(td), keep_temp=True, log=lambda _m: None)
+        record("dji-stage: keep-temp 保留 stale staging", stale.exists())
+
+        live = Path(td) / f".dji_join_work_20260101_000000_{os.getpid()}"
+        live.mkdir()
+        cleanup_stale_staging(Path(td), keep_temp=False, log=lambda _m: None)
+        record("dji-stage: 运行中进程的 staging 不被清理", live.exists())
+        record("dji-stage: 默认清理 stale staging", not stale.exists())
+        live.rmdir()
 
     # ---- prepare_staging: actual staging root path must reach os.getpid ----
     # Regression for v0.9.24 packaged NameError (missing `import os`).

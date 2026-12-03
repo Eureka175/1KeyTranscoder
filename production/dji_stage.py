@@ -8,8 +8,11 @@
 from __future__ import annotations
 
 import argparse
+import atexit
 import os
+import re
 import shutil
+import subprocess
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Callable
@@ -33,11 +36,47 @@ from preservation.gpac import GpacContainerBackend
 # 的源文件不会被移动/修改. 峰值落盘 = 当前组 + 下一组 joined (单趟输出,
 # 不再有 2x GPAC 临时文件或 3x 按轨中间产物).
 
-#: 本进程当前拥有的 staging 树. `keep` 默认 True: 意外退出 (Ctrl+C /
-#: 未捕获异常) 时保留连接结果而不是删除证据; 正常成功路径会显式清除.
+#: 本进程当前拥有的 staging 树. 默认 keep=False: 正常/异常退出都清理；
+#: 只有 --dji-join-keep-temp 才保留. 运行中/上一组正在校验的 staged 源由
+#: ProgressiveStager 自己按组保留, 不经过这里.
 _STAGING: dict[str, Any] = {
-    "root": None, "stager": None, "keep": True,
+    "root": None, "stager": None, "keep": False,
 }
+
+
+def _pid_running(pid: int) -> bool:
+    """Conservative check used before deleting a stale staging tree."""
+    try:
+        proc = subprocess.run(
+            ["tasklist", "/FI", f"PID eq {pid}", "/NH"],
+            capture_output=True, text=True, encoding="utf-8",
+            errors="replace", timeout=10)
+        return str(pid) in (proc.stdout or "")
+    except Exception:                                  # noqa: BLE001
+        return True
+
+
+def cleanup_stale_staging(
+    output_root: Path, *, keep_temp: bool, log: Callable[[str], None],
+) -> None:
+    """Remove staging trees left by earlier interrupted processes.
+
+    The default --dji-join contract is "no intermediate files".  A hard kill
+    cannot run process-exit cleanup, so a later run sweeps old
+    ``.dji_join_work_*`` trees once their owner PID is gone.  Trees belonging
+    to a still-live process are left alone.
+    """
+    if keep_temp:
+        return
+    for child in output_root.glob(".dji_join_work_*"):
+        if not child.is_dir():
+            continue
+        m = re.search(r"_(\d+)$", child.name)
+        pid = int(m.group(1)) if m else -1
+        if pid > 0 and _pid_running(pid):
+            continue
+        shutil.rmtree(child, ignore_errors=True)
+        log(f"[DJI-JOIN] stale staging removed | {child}")
 
 
 def prepare_staging(
@@ -67,6 +106,8 @@ def prepare_staging(
     """
     from core.dji_join import ProgressiveStager, detect_plan, write_reports
 
+    _keep_temp = bool(getattr(args, "dji_join_keep_temp", False))
+    cleanup_stale_staging(output_root, keep_temp=_keep_temp, log=log)
     report_dir = output_root / "logs" / "dji_join"
     sources = discover_sources(input_root)
     log(f"[DJI-JOIN] scan | {len(sources)} source file(s) | {input_root}")
@@ -108,7 +149,15 @@ def prepare_staging(
         write_reports(report_dir=report_dir, plan=plan,
                       staging_root=staging_root)
         log(f"[DJI-JOIN] FATAL: join failed | {type(exc).__name__}: {exc}")
-        log(f"[DJI-JOIN] partial staging kept for inspection | {staging_root}")
+        if _keep_temp:
+            log(f"[DJI-JOIN] partial staging kept for inspection | {staging_root}")
+        else:
+            try:
+                stager.close(keep=False)
+            except Exception:                      # noqa: BLE001
+                pass
+            shutil.rmtree(staging_root, ignore_errors=True)
+            log(f"[DJI-JOIN] partial staging removed | {staging_root}")
         return None, 2
 
     paths = write_reports(
@@ -127,11 +176,10 @@ def prepare_staging(
 
 
 def cleanup_staging() -> None:
-    """Remove the staging tree when this process no longer needs it.
+    """Remove this process's staging tree unless --dji-join-keep-temp.
 
-    The normal success path clears ``keep`` first; failures and interrupts
-    leave it set so the joined sources survive for diagnosis/retry.  The
-    progressive stager's worker is stopped before the tree is removed.
+    Registered with atexit after mark_staging; active encode/prefetch sources
+    remain in place until the pipeline has consumed them.
     """
     root = _STAGING.get("root")
     if root is None or _STAGING.get("keep"):
@@ -151,8 +199,11 @@ def cleanup_staging() -> None:
 
 
 def mark_staging(stager: Any) -> None:
-    """Remember the live staging tree (removed only on the success path)."""
-    _STAGING.update(root=stager.root, stager=stager, keep=True)
+    """Remember the live staging tree and clean it on normal process exit."""
+    _STAGING.update(
+        root=stager.root, stager=stager,
+        keep=bool(getattr(stager, "keep_temp", False)))
+    atexit.register(cleanup_staging)
 
 
 def release_staging() -> None:

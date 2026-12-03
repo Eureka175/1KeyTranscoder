@@ -129,7 +129,7 @@ def parse_args() -> argparse.Namespace:
         type=str.lower,                      # accept UHQ / Hq / hQ / uhq alike
         choices=[p.lower() for p in PRESETS],
         default="hq",
-        help="UHQ/HQ/SMALL/FAST (case-insensitive). Default: HQ.",
+        help="UHQ/HQ/SMALL/SMALLER/FAST (case-insensitive). Default: HQ.",
     )
     parser.add_argument(
         "--encoder",

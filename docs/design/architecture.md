@@ -187,7 +187,7 @@ production/run.py::main()        （v0.9.24 起；1kt.py 只是薄进程入口�
   ├─ 1. 工具链解析                find_executable / verify_executable（ffmpeg/ffprobe/GPAC/Gyroflow）
   ├─ 2. 参数校验                  output 不得位于 input 之内（production/run.py）
   ├─ 3. 后端解析                  §2
-  ├─ 4. 档位校验                  JSON 必须含全部 PRESETS（UHQ/HQ/SMALL/FAST）
+  ├─ 4. 档位校验                  JSON 必须含全部 PRESETS（UHQ/HQ/SMALL/SMALLER/FAST）
   │
   ├─ 5. 发现源文件                core/paths.py discover_sources()
   │        jobs 调度              --jobs 1 | N | auto（core/batch_hw.py AdaptiveJobs:1581）

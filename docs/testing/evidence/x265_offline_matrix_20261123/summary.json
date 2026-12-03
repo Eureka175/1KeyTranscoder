@@ -1,0 +1,25 @@
+{
+  "matrix": "F:\\x265-offline-matrix-20261123",
+  "run_dir": "F:\\x265-offline-matrix-20261123\\matrix_runs\\run_unattended",
+  "completed": "2026-11-29T23:01:29+08:00",
+  "product_baseline": "1KeyTranscoder 0.9.21 (configs identical to v0.9.24 x265.json)",
+  "outputs": 1356,
+  "scale": "1280",
+  "errors": 4,
+  "error_note": "all 4 are presets_slog3 on 20261109_C1635_trim.MP4; current v0.9.24.1 FAST re-test passes",
+  "analysis_bug": "analyze.py summed all packet sizes; product preset bpp/bitrate included audio/data. Corrected values are in metrics_presets_video_corrected.csv; analyze.py was patched to filter the video stream for future runs.",
+  "corrected_presets": {
+    "presets_slog3": {
+      "UHQ": {"bpp": 0.0551, "vmaf": 97.462, "vmaf_p1": 96.68, "wall_per_clip_s": 1148.0},
+      "HQ": {"bpp": 0.0274, "vmaf": 96.172, "vmaf_p1": 95.22, "wall_per_clip_s": 192.9},
+      "SMALL": {"bpp": 0.0165, "vmaf": 94.960, "vmaf_p1": 93.21, "wall_per_clip_s": 190.6},
+      "FAST": {"bpp": 0.0213, "vmaf": 95.805, "vmaf_p1": 94.47, "wall_per_clip_s": 55.1}
+    },
+    "presets_standard": {
+      "UHQ": {"bpp": 0.0684, "vmaf": 98.963, "vmaf_p1": 97.70, "wall_per_clip_s": 2695.3},
+      "HQ": {"bpp": 0.0258, "vmaf": 98.474, "vmaf_p1": 96.93, "wall_per_clip_s": 416.1},
+      "SMALL": {"bpp": 0.0077, "vmaf": 97.159, "vmaf_p1": 94.87, "wall_per_clip_s": 381.2},
+      "FAST": {"bpp": 0.0108, "vmaf": 97.836, "vmaf_p1": 95.78, "wall_per_clip_s": 103.5}
+    }
+  }
+}

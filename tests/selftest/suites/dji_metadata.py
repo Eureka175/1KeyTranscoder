@@ -115,6 +115,7 @@ def l2_dji_metadata_policy() -> None:
 
     gpac = GpacContainerBackend()
     action = _find_sample(
+        r"I:\DJI_COMP\20261114\DJI_20261114212755_0006_D.MP4",
         r"testsets\action4_4x3_long\DJI_20260922101750_0031_D.MP4",
         r"K:\1kt_moved_20261026\testsets\action4_4x3_long"
         r"\DJI_20260922101750_0031_D.MP4",

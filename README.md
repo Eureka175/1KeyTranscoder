@@ -63,7 +63,7 @@ python tests\watchfolder\test_watchfolder.py
 | `qsv`, `qsv-av1` | HEVC / AV1 via QSVEncC |
 | `x265`, `svtav1` | Software HEVC / AV1 |
 
-Presets: `uhq`, `hq`, `small`, `fast`.
+Presets: `uhq`, `hq`, `small`, `smaller`, `fast`.
 
 ## DJI Action split recordings
 

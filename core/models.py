@@ -19,7 +19,7 @@ from typing import Any
 
 from .color import ColorInfo
 
-PRESETS = ("UHQ", "HQ", "SMALL", "FAST")
+PRESETS = ("UHQ", "HQ", "SMALL", "SMALLER", "FAST")
 
 # Source-efficiency classes produced by SourceClassifier.
 SOURCE_CLASSES = (
