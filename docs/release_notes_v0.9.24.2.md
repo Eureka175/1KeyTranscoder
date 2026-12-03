@@ -80,7 +80,8 @@ docs/evaluation/qsv-icq-qvbr-20261203/
 
 - unit + toolchain：**1197 PASS / 2 FAIL**（仅真实 Sony 语料环境项）；
 - QSV ICQ vs QVBR：204/204 有效质量数据；
-- release package verification：构建后由 `release/verify_package.py` 执行，预期 65/65。
+- release package verification：**65/65 PASS**；
+- archive SHA256：`d46ed8dca9f8edd28270146f85cf0ac2ef0f435fb0d94b2495b891af6e650c91`。
 
 ## 7. 安装
 
